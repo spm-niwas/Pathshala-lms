@@ -1,0 +1,6 @@
+{
+  "name": "Pathशाला — SPM NIWAS LMS",
+  "description": "SPM NIWAS Digital Learning & Capacity Building Portal under DDWS, MoJS, Govt. of India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

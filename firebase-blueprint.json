@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Global branding and portal logo settings managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 260000,
+          "description": "Compressed data URL for custom portal emblem."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["logoDataUrl", "updatedBy", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Batch Administrator registered by Super Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "status": { "type": "string", "enum": ["Active", "Suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "status", "createdAt", "updatedAt"]
+    },
+    "AssistantUser": {
+      "title": "AssistantUser",
+      "description": "Course Assistant registered by Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "status": { "type": "string", "enum": ["Active", "Suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "status", "createdAt", "updatedAt"]
+    },
+    "TeacherRecord": {
+      "title": "TeacherRecord",
+      "description": "Master faculty/teacher record managed by Course Assistants.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "rank": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "organisation": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "photo": { "type": "string", "maxLength": 220000 },
+        "cvUrl": { "type": "string", "maxLength": 500 },
+        "cvFileName": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "mobile", "rank", "organisation", "status", "createdAt", "updatedAt"]
+    },
+    "ParticipantRecord": {
+      "title": "ParticipantRecord",
+      "description": "Organisational participant master record.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "stateUt": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sector": { "type": "string", "enum": ["Water", "Sanitation"] },
+        "organisation": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "mobile", "stateUt", "sector", "organisation", "designation", "status", "createdAt", "updatedAt"]
+    },
+    "RegistrationRequest": {
+      "title": "RegistrationRequest",
+      "description": "Self-submitted participant registration pending assistant approval.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "stateUt": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sector": { "type": "string", "enum": ["Water", "Sanitation"] },
+        "organisation": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Pending"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "mobile", "stateUt", "sector", "organisation", "designation", "status", "createdAt", "updatedAt"]
+    },
+    "CourseRecord": {
+      "title": "CourseRecord",
+      "description": "LMS Course with profile metadata, modules, chapters, and final exam.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "batchNumber": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "taggedAssistantEmail": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "status": { "type": "string", "enum": ["Active", "Upcoming", "Completed"] },
+        "details": { "type": "object" },
+        "modules": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "batchNumber", "taggedAssistantEmail", "status", "details", "modules", "createdAt", "updatedAt"]
+    },
+    "EnrollmentRecord": {
+      "title": "EnrollmentRecord",
+      "description": "Participant enrollment inside a specific course classroom.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organisation": { "type": "string", "maxLength": 160 },
+        "stateUt": { "type": "string", "maxLength": 80 },
+        "enrolledBy": { "type": "string", "maxLength": 128 },
+        "enrolledAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "enrolledBy", "enrolledAt"]
+    },
+    "StudentProgress": {
+      "title": "StudentProgress",
+      "description": "Learner chapter completion and final exam / certificate record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "completedChapters": { "type": "array" },
+        "exam": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "courseId", "completedChapters", "exam", "updatedAt"]
+    },
+    "StudentDoubt": {
+      "title": "StudentDoubt",
+      "description": "Learner academic doubt and faculty reply.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "courseName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "moduleLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "studentEmail": { "type": "string", "maxLength": 128 },
+        "question": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Open", "Resolved"] },
+        "reply": { "type": "string", "maxLength": 2000 },
+        "repliedBy": { "type": "string", "maxLength": 160 },
+        "repliedByEmail": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "courseName", "moduleLabel", "studentUid", "studentName", "studentEmail", "question", "status", "reply", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Global portal branding settings (settingId = 'portal')."
+    },
+    "/admins/{email}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Batch Administrators keyed by lowercase email."
+    },
+    "/assistants/{email}": {
+      "schema": { "$ref": "#/entities/AssistantUser" },
+      "description": "Course Assistants keyed by lowercase email."
+    },
+    "/teachers/{email}": {
+      "schema": { "$ref": "#/entities/TeacherRecord" },
+      "description": "Teacher master records keyed by lowercase email (contains PII)."
+    },
+    "/participants/{email}": {
+      "schema": { "$ref": "#/entities/ParticipantRecord" },
+      "description": "Participant master records keyed by lowercase email (contains PII)."
+    },
+    "/registrations/{email}": {
+      "schema": { "$ref": "#/entities/RegistrationRequest" },
+      "description": "Self-registration requests submitted by signed-in visitors awaiting approval."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseRecord" },
+      "description": "Courses, details, modules, and chapters."
+    },
+    "/courses/{courseId}/enrollments/{email}": {
+      "schema": { "$ref": "#/entities/EnrollmentRecord" },
+      "description": "Classroom enrollments for each course."
+    },
+    "/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/StudentProgress" },
+      "description": "Student progress keyed by {uid}_{courseId}."
+    },
+    "/doubts/{doubtId}": {
+      "schema": { "$ref": "#/entities/StudentDoubt" },
+      "description": "Student questions and faculty answers."
+    }
+  }
+}

@@ -1,0 +1,415 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function callerEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 128 && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && callerEmail() == 'director@spmniwas.in';
+    }
+
+    function isActiveAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(callerEmail()))
+        && get(/databases/$(database)/documents/admins/$(callerEmail())).data.status == 'Active';
+    }
+
+    function isActiveAssistant() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/assistants/$(callerEmail()))
+        && get(/databases/$(database)/documents/assistants/$(callerEmail())).data.status == 'Active';
+    }
+
+    function isActiveTeacher() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/teachers/$(callerEmail()))
+        && get(/databases/$(database)/documents/teachers/$(callerEmail())).data.status == 'Active';
+    }
+
+    function isStaff() {
+      return isSuperAdmin() || isActiveAdmin() || isActiveAssistant();
+    }
+
+    function isValidMobile(val) {
+      return val is string && val.size() == 10 && val.matches('^[6-9][0-9]{9}$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll(['logoDataUrl', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['logoDataUrl', 'updatedBy', 'updatedAt'])
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 260000
+        && data.updatedBy is string && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data, docEmail) {
+      return data.keys().hasAll(['name', 'email', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmailId(data.email) && data.email == docEmail
+        && data.status in ['Active', 'Suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssistantUser(data, docEmail) {
+      return data.keys().hasAll(['name', 'email', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmailId(data.email) && data.email == docEmail
+        && data.status in ['Active', 'Suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherRecord(data, docEmail) {
+      return data.keys().hasAll(['name', 'email', 'mobile', 'rank', 'organisation', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'mobile', 'rank', 'organisation', 'photo', 'cvUrl', 'cvFileName', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmailId(data.email) && data.email == docEmail
+        && isValidMobile(data.mobile)
+        && data.rank is string && data.rank.size() >= 1 && data.rank.size() <= 80
+        && data.organisation is string && data.organisation.size() >= 1 && data.organisation.size() <= 160
+        && (!('photo' in data) || (data.photo is string && data.photo.size() <= 220000))
+        && (!('cvUrl' in data) || (data.cvUrl is string && data.cvUrl.size() <= 500))
+        && (!('cvFileName' in data) || (data.cvFileName is string && data.cvFileName.size() <= 160))
+        && data.status in ['Active', 'Inactive']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidParticipantRecord(data, docEmail) {
+      return data.keys().hasAll(['name', 'email', 'mobile', 'stateUt', 'sector', 'organisation', 'designation', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'mobile', 'stateUt', 'sector', 'organisation', 'designation', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmailId(data.email) && data.email == docEmail
+        && isValidMobile(data.mobile)
+        && data.stateUt is string && data.stateUt.size() >= 2 && data.stateUt.size() <= 80
+        && data.sector in ['Water', 'Sanitation']
+        && data.organisation is string && data.organisation.size() >= 1 && data.organisation.size() <= 160
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 120
+        && data.status in ['Active', 'Inactive']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistrationRequest(data, docEmail) {
+      return data.keys().hasAll(['name', 'email', 'mobile', 'stateUt', 'sector', 'organisation', 'designation', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'mobile', 'stateUt', 'sector', 'organisation', 'designation', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmailId(data.email) && data.email == docEmail
+        && isValidMobile(data.mobile)
+        && data.stateUt is string && data.stateUt.size() >= 2 && data.stateUt.size() <= 80
+        && data.sector in ['Water', 'Sanitation']
+        && data.organisation is string && data.organisation.size() >= 1 && data.organisation.size() <= 160
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 120
+        && data.status == 'Pending'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseRecord(data) {
+      return data.keys().hasAll(['name', 'batchNumber', 'taggedAssistantEmail', 'status', 'details', 'modules', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'batchNumber', 'taggedAssistantEmail', 'status', 'details', 'modules', 'finalExamQuestions', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.batchNumber is string && data.batchNumber.size() >= 1 && data.batchNumber.size() <= 10
+        && isValidEmailId(data.taggedAssistantEmail)
+        && data.status in ['Active', 'Upcoming', 'Completed']
+        && data.details is map
+        && data.modules is list && data.modules.size() <= 40
+        && (!('finalExamQuestions' in data) || (data.finalExamQuestions is list && data.finalExamQuestions.size() <= 50))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnrollmentRecord(data, docEmail) {
+      return data.keys().hasAll(['email', 'name', 'enrolledBy', 'enrolledAt'])
+        && data.keys().hasOnly(['email', 'name', 'organisation', 'stateUt', 'enrolledBy', 'enrolledAt'])
+        && isValidEmailId(data.email) && data.email == docEmail
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('organisation' in data) || (data.organisation is string && data.organisation.size() <= 160))
+        && (!('stateUt' in data) || (data.stateUt is string && data.stateUt.size() <= 80))
+        && data.enrolledBy is string && data.enrolledBy.size() >= 1 && data.enrolledBy.size() <= 128
+        && data.enrolledAt is timestamp;
+    }
+
+    function isValidStudentProgress(data, progressId) {
+      return data.keys().hasAll(['uid', 'email', 'courseId', 'completedChapters', 'exam', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'courseId', 'completedChapters', 'exam', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 128
+        && isValidId(data.courseId)
+        && progressId == (data.uid + '_' + data.courseId)
+        && data.completedChapters is list && data.completedChapters.size() <= 250
+        && data.exam is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentDoubt(data) {
+      return data.keys().hasAll(['courseId', 'courseName', 'moduleLabel', 'studentUid', 'studentName', 'studentEmail', 'question', 'status', 'reply', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['courseId', 'courseName', 'moduleLabel', 'studentUid', 'studentName', 'studentEmail', 'question', 'status', 'reply', 'repliedBy', 'repliedByEmail', 'createdAt', 'updatedAt'])
+        && isValidId(data.courseId)
+        && data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 200
+        && data.moduleLabel is string && data.moduleLabel.size() >= 1 && data.moduleLabel.size() <= 160
+        && data.studentUid is string && data.studentUid.size() >= 1 && data.studentUid.size() <= 128
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 160
+        && isValidEmailId(data.studentEmail)
+        && data.question is string && data.question.size() >= 3 && data.question.size() <= 2000
+        && data.status in ['Open', 'Resolved']
+        && data.reply is string && data.reply.size() <= 2000
+        && (!('repliedBy' in data) || (data.repliedBy is string && data.repliedBy.size() <= 160))
+        && (!('repliedByEmail' in data) || (data.repliedByEmail is string && data.repliedByEmail.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Connection Health Check Document
+    // -------------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Portal Branding Settings (/settings/portal)
+    // -------------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'portal';
+      allow create, update: if isSuperAdmin()
+        && isValidId(settingId) && settingId == 'portal'
+        && isValidPortalSettings(incoming())
+        && incoming().updatedAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Batch Admins (/admins/{email})
+    // -------------------------------------------------------------------------
+    match /admins/{email} {
+      allow get: if isValidEmailId(email) && (isSuperAdmin() || (isSignedIn() && callerEmail() == email));
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidEmailId(email)
+        && isValidAdminUser(incoming(), email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin()
+        && isValidEmailId(email)
+        && isValidAdminUser(incoming(), email)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'status', 'updatedAt']);
+      allow delete: if isSuperAdmin() && isValidEmailId(email);
+    }
+
+    // -------------------------------------------------------------------------
+    // Course Assistants (/assistants/{email})
+    // -------------------------------------------------------------------------
+    match /assistants/{email} {
+      allow get: if isValidEmailId(email) && (isSuperAdmin() || isActiveAdmin() || (isSignedIn() && callerEmail() == email));
+      allow list: if isSuperAdmin() || isActiveAdmin();
+      allow create: if (isSuperAdmin() || isActiveAdmin())
+        && isValidEmailId(email)
+        && isValidAssistantUser(incoming(), email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (isSuperAdmin() || isActiveAdmin())
+        && isValidEmailId(email)
+        && isValidAssistantUser(incoming(), email)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'status', 'updatedAt']);
+      allow delete: if (isSuperAdmin() || isActiveAdmin()) && isValidEmailId(email);
+    }
+
+    // -------------------------------------------------------------------------
+    // Teacher Master (/teachers/{email})
+    // -------------------------------------------------------------------------
+    match /teachers/{email} {
+      allow get: if isValidEmailId(email) && (isStaff() || (isSignedIn() && callerEmail() == email));
+      allow list: if isStaff();
+      allow create: if isStaff()
+        && isValidEmailId(email)
+        && isValidTeacherRecord(incoming(), email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isStaff()
+        && isValidEmailId(email)
+        && isValidTeacherRecord(incoming(), email)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile', 'rank', 'organisation', 'photo', 'cvUrl', 'cvFileName', 'status', 'updatedAt']);
+      allow delete: if isStaff() && isValidEmailId(email);
+    }
+
+    // -------------------------------------------------------------------------
+    // Participant Master (/participants/{email})
+    // -------------------------------------------------------------------------
+    match /participants/{email} {
+      allow get: if isValidEmailId(email) && (isStaff() || (isSignedIn() && callerEmail() == email));
+      allow list: if isStaff();
+      allow create: if isStaff()
+        && isValidEmailId(email)
+        && isValidParticipantRecord(incoming(), email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isStaff()
+        && isValidEmailId(email)
+        && isValidParticipantRecord(incoming(), email)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile', 'stateUt', 'sector', 'organisation', 'designation', 'status', 'updatedAt']);
+      allow delete: if isStaff() && isValidEmailId(email);
+    }
+
+    // -------------------------------------------------------------------------
+    // Self-Registration Requests (/registrations/{email})
+    // -------------------------------------------------------------------------
+    match /registrations/{email} {
+      allow get: if isValidEmailId(email) && (isStaff() || (isSignedIn() && callerEmail() == email));
+      allow list: if isStaff();
+      allow create: if isSignedIn()
+        && isValidEmailId(email)
+        && callerEmail() == email
+        && isValidRegistrationRequest(incoming(), email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidEmailId(email) && (isStaff() || (isSignedIn() && callerEmail() == email));
+    }
+
+    // -------------------------------------------------------------------------
+    // Courses & Classroom Enrollments (/courses/{courseId})
+    // -------------------------------------------------------------------------
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && (
+        isStaff()
+        || (isSignedIn() && exists(/databases/$(database)/documents/courses/$(courseId)/enrollments/$(callerEmail())))
+      );
+      allow list: if isStaff();
+      allow create: if (isSuperAdmin() || isActiveAdmin())
+        && isValidId(courseId)
+        && isValidCourseRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(courseId)
+        && isValidCourseRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          ((isSuperAdmin() || isActiveAdmin()) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'batchNumber', 'taggedAssistantEmail', 'status', 'details', 'modules', 'finalExamQuestions', 'updatedAt']))
+          || (isActiveAssistant() && existing().taggedAssistantEmail == callerEmail() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'details', 'modules', 'finalExamQuestions', 'updatedAt']))
+        );
+      allow delete: if (isSuperAdmin() || isActiveAdmin()) && isValidId(courseId);
+
+      match /enrollments/{email} {
+        allow get: if isValidId(courseId) && isValidEmailId(email)
+          && (isStaff() || (isSignedIn() && callerEmail() == email));
+        allow list: if isValidId(courseId) && isStaff();
+        allow create: if isValidId(courseId) && isValidEmailId(email)
+          && exists(/databases/$(database)/documents/courses/$(courseId))
+          && (isSuperAdmin() || isActiveAdmin() || (isActiveAssistant() && get(/databases/$(database)/documents/courses/$(courseId)).data.taggedAssistantEmail == callerEmail()))
+          && isValidEnrollmentRecord(incoming(), email)
+          && incoming().enrolledAt == request.time;
+        allow delete: if isValidId(courseId) && isValidEmailId(email)
+          && (isSuperAdmin() || isActiveAdmin() || (isActiveAssistant() && get(/databases/$(database)/documents/courses/$(courseId)).data.taggedAssistantEmail == callerEmail()));
+      }
+    }
+
+    // Collection group query for students to discover their enrolled courses
+    match /{path=**}/enrollments/{email} {
+      allow list: if isSignedIn() && resource.data.email == callerEmail();
+    }
+
+    // -------------------------------------------------------------------------
+    // Student Progress & Certificates (/progress/{progressId})
+    // -------------------------------------------------------------------------
+    match /progress/{progressId} {
+      allow get: if isValidId(progressId) && (
+        isStaff()
+        || (isSignedIn() && progressId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$'))
+      );
+      allow list: if isStaff() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(progressId)
+        && isValidStudentProgress(incoming(), progressId)
+        && incoming().uid == request.auth.uid
+        && exists(/databases/$(database)/documents/courses/$(incoming().courseId))
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(progressId)
+        && isValidStudentProgress(incoming(), progressId)
+        && incoming().uid == existing().uid
+        && incoming().courseId == existing().courseId
+        && (isSuperAdmin() || isActiveAdmin() || incoming().uid == request.auth.uid)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completedChapters', 'exam', 'updatedAt']);
+    }
+
+    // -------------------------------------------------------------------------
+    // Student Doubts & Teacher Academic Forum (/doubts/{doubtId})
+    // -------------------------------------------------------------------------
+    match /doubts/{doubtId} {
+      allow get: if isValidId(doubtId) && (
+        isStaff()
+        || isActiveTeacher()
+        || (isSignedIn() && resource.data.studentUid == request.auth.uid)
+      );
+      allow list: if isStaff()
+        || isActiveTeacher()
+        || (isSignedIn() && resource.data.studentUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(doubtId)
+        && isValidStudentDoubt(incoming())
+        && incoming().studentUid == request.auth.uid
+        && incoming().studentEmail == callerEmail()
+        && incoming().status == 'Open'
+        && incoming().reply == ''
+        && exists(/databases/$(database)/documents/courses/$(incoming().courseId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(doubtId)
+        && isValidStudentDoubt(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().studentUid == existing().studentUid
+        && incoming().courseId == existing().courseId
+        && (isSuperAdmin() || isActiveAdmin() || (isActiveTeacher() && existing().status != 'Resolved'))
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reply', 'repliedBy', 'repliedByEmail', 'updatedAt']);
+      allow delete: if (isSuperAdmin() || isActiveAdmin()) && isValidId(doubtId);
+    }
+  }
+}
