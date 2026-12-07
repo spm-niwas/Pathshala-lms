@@ -282,6 +282,13 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
         name: ch.name || '',
         type: ch.type || 'URL',
         content: ch.content || '',
+        ...(ch.durationSeconds && ch.durationSeconds > 0
+          ? { durationSeconds: ch.durationSeconds }
+          : {}),
+        ...(ch.estimatedMinutes && ch.estimatedMinutes > 0
+          ? { estimatedMinutes: ch.estimatedMinutes }
+          : {}),
+        ...(ch.pdfPages && ch.pdfPages > 0 ? { pdfPages: ch.pdfPages } : {}),
         teacherEmail: ch.teacherEmail || '',
         teacherName: ch.teacherName || '',
         teacherRank: ch.teacherRank || '',
@@ -1799,21 +1806,42 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
 
                                   <div className="pl-0 sm:pl-2">
                                     {ch.type === 'PDF' ? (
-                                      <div>
-                                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                          Google Drive PDF Share Link (from director@spmniwas.in)
-                                        </label>
-                                        <input
-                                          type="url"
-                                          value={ch.content}
-                                          onChange={(e) =>
-                                            updateChapterField(mIdx, cIdx, {
-                                              content: e.target.value,
-                                            })
-                                          }
-                                          placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
-                                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
-                                        />
+                                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                                        <div className="sm:col-span-3">
+                                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                            Google Drive PDF Share Link (from director@spmniwas.in)
+                                          </label>
+                                          <input
+                                            type="url"
+                                            value={ch.content}
+                                            onChange={(e) =>
+                                              updateChapterField(mIdx, cIdx, {
+                                                content: e.target.value,
+                                              })
+                                            }
+                                            placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
+                                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                            PDF Pages (opt.)
+                                          </label>
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            max={500}
+                                            value={ch.pdfPages || ''}
+                                            onChange={(e) => {
+                                              const val = Number(e.target.value);
+                                              updateChapterField(mIdx, cIdx, {
+                                                pdfPages: val > 0 ? Math.round(val) : undefined,
+                                              });
+                                            }}
+                                            placeholder="e.g. 5"
+                                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white tabular-nums"
+                                          />
+                                        </div>
                                       </div>
                                     ) : ch.type === 'YouTube' ? (
                                       <div>
@@ -1833,39 +1861,83 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                                         />
                                       </div>
                                     ) : ch.type === 'URL' ? (
-                                      <div>
-                                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                          Web Resource URL
-                                        </label>
-                                        <input
-                                          type="url"
-                                          value={ch.content}
-                                          onChange={(e) =>
-                                            updateChapterField(mIdx, cIdx, {
-                                              content: e.target.value,
-                                            })
-                                          }
-                                          placeholder="https://example.gov.in/resource"
-                                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
-                                        />
+                                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                                        <div className="sm:col-span-3">
+                                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                            Web Resource URL
+                                          </label>
+                                          <input
+                                            type="url"
+                                            value={ch.content}
+                                            onChange={(e) =>
+                                              updateChapterField(mIdx, cIdx, {
+                                                content: e.target.value,
+                                              })
+                                            }
+                                            placeholder="https://example.gov.in/resource"
+                                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                            Read Mins (opt.)
+                                          </label>
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            max={240}
+                                            value={ch.estimatedMinutes || ''}
+                                            onChange={(e) => {
+                                              const val = Number(e.target.value);
+                                              updateChapterField(mIdx, cIdx, {
+                                                estimatedMinutes:
+                                                  val > 0 ? Math.round(val) : undefined,
+                                              });
+                                            }}
+                                            placeholder="5"
+                                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white tabular-nums"
+                                          />
+                                        </div>
                                       </div>
                                     ) : (
-                                      <div>
-                                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                          {ch.type === 'Quiz'
-                                            ? 'Quiz Prompt / Assessment Details'
-                                            : 'Content Notes / Instructions'}
-                                        </label>
-                                        <textarea
-                                          rows={2}
-                                          value={ch.content}
-                                          onChange={(e) =>
-                                            updateChapterField(mIdx, cIdx, {
-                                              content: e.target.value,
-                                            })
-                                          }
-                                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
-                                        />
+                                      <div className="space-y-2">
+                                        <div>
+                                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                            {ch.type === 'Quiz'
+                                              ? 'Quiz Prompt / Assessment Details'
+                                              : 'Content Notes / Instructions'}
+                                          </label>
+                                          <textarea
+                                            rows={2}
+                                            value={ch.content}
+                                            onChange={(e) =>
+                                              updateChapterField(mIdx, cIdx, {
+                                                content: e.target.value,
+                                              })
+                                            }
+                                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
+                                          />
+                                        </div>
+                                        <div className="max-w-[180px]">
+                                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                            Est. Time (mins, opt.)
+                                          </label>
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            max={240}
+                                            value={ch.estimatedMinutes || ''}
+                                            onChange={(e) => {
+                                              const val = Number(e.target.value);
+                                              updateChapterField(mIdx, cIdx, {
+                                                estimatedMinutes:
+                                                  val > 0 ? Math.round(val) : undefined,
+                                              });
+                                            }}
+                                            placeholder="Auto"
+                                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white tabular-nums"
+                                          />
+                                        </div>
                                       </div>
                                     )}
                                   </div>

@@ -25,7 +25,7 @@ export interface DesignPreviewStore {
   doubts: StudentDoubt[];
 }
 
-const STORAGE_KEY = 'pathshala_spm_niwas_design_store_v2';
+const STORAGE_KEY = 'pathshala_spm_niwas_design_store_v3';
 
 export function buildRichSampleStore(): DesignPreviewStore {
   return {
@@ -266,6 +266,9 @@ export function buildRichSampleStore(): DesignPreviewStore {
       },
     ],
     courses: [
+      // ---------------------------------------------------------------------
+      // COURSE 1 (MIDWAY): 3 Modules, 9 Chapters (4 completed -> resumes M2 Ch2)
+      // ---------------------------------------------------------------------
       {
         id: 'batch_16_odf_plus',
         name: 'Solid Waste Management & ODF Plus Sustainability',
@@ -282,7 +285,7 @@ export function buildRichSampleStore(): DesignPreviewStore {
             'Build district and block capacity on SBM(G) Phase-II ODF Plus Model village planning, GOBARdhan bio-CNG clusters, and Plastic Waste Management Units.',
           outcomes:
             'Participants will be able to prepare Gram Panchayat ODF Plus saturation plans and verify solid and liquid waste assets.',
-          syllabusUrl: 'https://swachhbharatmission.ddws.gov.in',
+          syllabusUrl: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
           syllabusFileName: 'SWM_ODF_Plus_Batch16_Syllabus.pdf',
         },
         finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
@@ -302,13 +305,29 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'SPM NIWAS, Kolkata',
                 teacherPhoto: '',
                 description:
-                  '<p>Video walkthrough covering solid waste, greywater management, and IEC visual cleanliness norms.</p>',
+                  '<p>Video walkthrough covering solid waste, greywater management, faecal sludge containment, and IEC visual cleanliness norms under SBM(G) Phase-II.</p>',
                 isCollapsed: true,
               },
               {
                 number: 2,
+                name: 'ODF Plus Operational Guidelines (Reference PDF)',
+                type: 'PDF',
+                pdfPages: 4,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Annotated field checklist detailing verification thresholds for Aspiring, Rising, and Model ODF Plus villages.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
                 name: 'Swachh Survekshan Grameen Reporting Portal',
                 type: 'URL',
+                estimatedMinutes: 4,
                 content: 'https://swachhbharatmission.ddws.gov.in',
                 teacherEmail: 'aksharma.niwas@gmail.com',
                 teacherName: 'Dr. A. K. Sharma',
@@ -316,7 +335,7 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'SPM NIWAS, Kolkata',
                 teacherPhoto: '',
                 description:
-                  '<p>Official DDWS monitoring portal for district and block level ODF Plus asset verification.</p>',
+                  '<p>Official DDWS monitoring portal for district and block level ODF Plus asset geo-tagging and quarterly saturation reporting.</p>',
                 isCollapsed: true,
               },
             ],
@@ -336,21 +355,38 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'SPM NIWAS, Kolkata',
                 teacherPhoto: '',
                 description:
-                  '<p>Technical session on feedstock aggregation, bio-CNG purification, and organic slurry utilization.</p>',
+                  '<p>Technical session on cattle-dung feedstock aggregation, bio-CNG purification scrubbers, and organic PROM slurry marketing.</p>',
                 isCollapsed: true,
               },
               {
                 number: 2,
-                name: 'Module 2 Assessment Quiz',
-                type: 'Quiz',
-                content: '3 MCQs on GOBARdhan slurry management and PWMU baling norms (Pass: 67%)',
+                name: 'PWMU Plastic Baling & Bitumen Blending Manual',
+                type: 'PDF',
+                pdfPages: 6,
+                content: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
                 teacherEmail: 'meenakshi.iit@gmail.com',
                 teacherName: 'Prof. Meenakshi Sundaram',
                 teacherRank: 'Associate Professor',
                 teacherOrg: 'IIT Madras Environmental Engineering',
                 teacherPhoto: '',
                 description:
-                  '<p>Mandatory checkpoint quiz evaluating circular waste management concepts.</p>',
+                  '<p>Comprehensive SOP for block-level Plastic Waste Management Units (PWMUs), shredding density specs, and PMGSY rural road plastic utilization.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'Module 2 Checkpoint Quiz',
+                type: 'Quiz',
+                estimatedMinutes: 5,
+                content:
+                  'Q1. What is the maximum single-block financial ceiling for cluster PWMU setup under SBM(G) Phase-II?\nQ2. Identify the recommended C:N ratio for biodegradable NADEP composting pits.\nQ3. Verify the safety venting clearance required around community biodigesters.',
+                teacherEmail: 'meenakshi.iit@gmail.com',
+                teacherName: 'Prof. Meenakshi Sundaram',
+                teacherRank: 'Associate Professor',
+                teacherOrg: 'IIT Madras Environmental Engineering',
+                teacherPhoto: '',
+                description:
+                  '<p>Self-check evaluation covering circular solid waste processing and financial convergence norms.</p>',
                 isCollapsed: true,
               },
             ],
@@ -363,140 +399,55 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 number: 1,
                 name: 'Household Magic Pit & Leach Pit Design',
                 type: 'PDF',
-                content: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                pdfPages: 3,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
                 teacherEmail: 'arvind.neeri@gmail.com',
                 teacherName: 'Dr. Arvind Kumar Kulkarni',
                 teacherRank: 'Assistant Professor',
                 teacherOrg: 'CSIR-NEERI, Nagpur',
                 teacherPhoto: '',
                 description:
-                  '<p>Technical manual on soil percolation rates, silt chamber sizing, and twin-pit spacing from water sources.</p>',
-                isCollapsed: true,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'batch_17_jjm_water_quality',
-        name: 'Drinking Water Quality Surveillance & FTK Operations under JJM',
-        batchNumber: '17',
-        taggedAssistantEmail: 'tapas.niwas@gmail.com',
-        status: 'Active',
-        details: {
-          startDate: '2026-08-05',
-          endDate: '2026-08-19',
-          coordinatorName: 'Dr. A. K. Sharma',
-          sector: 'Water',
-          courseType: 'Certificate Course',
-          objectives:
-            'Strengthen District & State Water Testing Laboratories (NABL accreditation readiness) and community-led Field Test Kit (FTK) monitoring.',
-          outcomes:
-            'Trainees will calibrate turbidity/fluoride/arsenic kits and upload verified WQMIS village water quality reports.',
-          syllabusUrl: 'https://jaljeevanmission.gov.in',
-          syllabusFileName: 'JJM_Water_Quality_Batch17.pdf',
-        },
-        finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
-        modules: [
-          {
-            number: 1,
-            name: 'WQMIS & BIS 10500:2012 Drinking Water Standards',
-            chapters: [
-              {
-                number: 1,
-                name: 'BIS Acceptable & Permissible Limits Overview',
-                type: 'YouTube',
-                content: 'https://www.youtube.com/watch?v=LXb3EKWsInQ',
-                teacherEmail: 'aksharma.niwas@gmail.com',
-                teacherName: 'Dr. A. K. Sharma',
-                teacherRank: 'Professor',
-                teacherOrg: 'SPM NIWAS, Kolkata',
-                teacherPhoto: '',
-                description:
-                  '<p>Detailed review of fluoride, arsenic, iron, nitrate, TDS, and residual chlorine benchmarks.</p>',
+                  '<p>Technical manual on soil percolation rate tests, silt chamber sizing, and minimum safe horizontal spacing from drinking water sources.</p>',
                 isCollapsed: true,
               },
               {
                 number: 2,
-                name: 'WQMIS National Portal Walkthrough',
-                type: 'URL',
-                content: 'https://ejalshakti.gov.in/WQMIS',
-                teacherEmail: 'dbose.phed@gmail.com',
-                teacherName: 'Er. Debabrata Bose',
-                teacherRank: 'Chief Public Health Engineer',
-                teacherOrg: 'PHE Directorate, West Bengal',
+                name: 'Waste Stabilization Ponds for High-Discharge GPs',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
                 teacherPhoto: '',
                 description:
-                  '<p>Logging sample chains of custody and generating sanitary survey alerts across blocks.</p>',
+                  '<p>Design walkthrough for community-scale anaerobic-facultative-maturation pond sequences serving clusters of 500+ households.</p>',
                 isCollapsed: true,
               },
-            ],
-          },
-          {
-            number: 2,
-            name: 'Bacteriological Testing & Remedial Chlorination',
-            chapters: [
               {
-                number: 1,
-                name: 'H2S Vial & Membrane Filtration Protocol',
-                type: 'Quiz',
-                content: 'Sanitary inspection checklist & residual chlorine dosing quiz (Pass: 67%)',
-                teacherEmail: 'aksharma.niwas@gmail.com',
-                teacherName: 'Dr. A. K. Sharma',
-                teacherRank: 'Professor',
+                number: 3,
+                name: 'Field Assignment: GP Saturation Action Plan',
+                type: 'Other',
+                estimatedMinutes: 6,
+                content:
+                  'Prepare a 1-page Gram Panchayat Solid & Liquid Waste gap assessment covering:\n1. Household compost pits vs community soak pits\n2. E-rickshaw / tricycle door-to-door segregation schedule\n3. Monthly user fee sustainability matrix approved by GP.',
+                teacherEmail: 'venkataraman.niwas@gmail.com',
+                teacherName: 'Shri R. Venkataraman',
+                teacherRank: 'Senior Fellow',
                 teacherOrg: 'SPM NIWAS, Kolkata',
                 teacherPhoto: '',
                 description:
-                  '<p>Practical verification of coliform detection and online chlorinator dosing calibration.</p>',
+                  '<p>Practical synthesis exercise prior to taking the Proctored Final Certification Exam.</p>',
                 isCollapsed: true,
               },
             ],
           },
         ],
       },
-      {
-        id: 'batch_18_greywater_fssm',
-        name: 'Faecal Sludge & Greywater Reuse in Peri-Urban Gram Panchayats',
-        batchNumber: '18',
-        taggedAssistantEmail: 'kavita.niwas@gmail.com',
-        status: 'Upcoming',
-        details: {
-          startDate: '2026-09-14',
-          endDate: '2026-09-25',
-          coordinatorName: 'Prof. Meenakshi Sundaram',
-          sector: 'Sanitation',
-          courseType: 'Certificate Course',
-          objectives:
-            'Design decentralized FSTPs, planted drying beds, and DEWATS modules compliant with PEMSR Act 2013 safety norms.',
-          outcomes:
-            'District engineers will prepare DPR estimates for cluster FSTPs serving 3–5 adjacent Gram Panchayats.',
-          syllabusUrl: '',
-          syllabusFileName: 'FSSM_PeriUrban_Batch18.pdf',
-        },
-        finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
-        modules: [
-          {
-            number: 1,
-            name: 'Septage Characterization & Desludging Safety',
-            chapters: [
-              {
-                number: 1,
-                name: 'PEMSR Act 2013 & Mechanized Desludging SOP',
-                type: 'YouTube',
-                content: 'https://www.youtube.com/watch?v=YE7VzlLtp-4',
-                teacherEmail: 'meenakshi.iit@gmail.com',
-                teacherName: 'Prof. Meenakshi Sundaram',
-                teacherRank: 'Associate Professor',
-                teacherOrg: 'IIT Madras Environmental Engineering',
-                teacherPhoto: '',
-                description:
-                  '<p>PPE mandates, vacuum tanker licensing, and manifest tracking from household pit to FSTP.</p>',
-                isCollapsed: true,
-              },
-            ],
-          },
-        ],
-      },
+
+      // ---------------------------------------------------------------------
+      // COURSE 2 (COMPLETE): 2 Modules, 6 Chapters (All 6 complete + Exam Passed)
+      // ---------------------------------------------------------------------
       {
         id: 'batch_15_vwsc_om',
         name: 'Village Water & Sanitation Committee (VWSC) O&M & Tariff Governance',
@@ -533,13 +484,29 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'PHE Directorate, West Bengal',
                 teacherPhoto: '',
                 description:
-                  '<p>Financial planning templates for rural multi-village and single-village piped schemes.</p>',
+                  '<p>Financial planning templates for rural multi-village and single-village piped water supply schemes.</p>',
                 isCollapsed: true,
               },
               {
                 number: 2,
-                name: 'Solar Pumping & Pump Operator Ledger',
+                name: 'VWSC Model Bye-Laws & Bank Signatory Compendium',
+                type: 'PDF',
+                pdfPages: 5,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+                teacherEmail: 'dbose.phed@gmail.com',
+                teacherName: 'Er. Debabrata Bose',
+                teacherRank: 'Chief Public Health Engineer',
+                teacherOrg: 'PHE Directorate, West Bengal',
+                teacherPhoto: '',
+                description:
+                  '<p>Standardized Paani Samiti resolution templates, social audit registers, and dual-signatory accounting controls.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'Jal Jeevan Mission O&M Dashboard Guide',
                 type: 'URL',
+                estimatedMinutes: 3,
                 content: 'https://jaljeevanmission.gov.in',
                 teacherEmail: 'arvind.neeri@gmail.com',
                 teacherName: 'Dr. Arvind Kumar Kulkarni',
@@ -547,7 +514,466 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'CSIR-NEERI, Nagpur',
                 teacherPhoto: '',
                 description:
-                  '<p>Field register formats for daily pump run-hours, residual chlorine, and preventive maintenance.</p>',
+                  '<p>Portal reference for updating Har Ghar Jal functionality certifications and Jal Mitra technician records.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+          {
+            number: 2,
+            name: 'Solar Pumping & Pump Operator Operations',
+            chapters: [
+              {
+                number: 1,
+                name: 'Solar Dual Pump Sizing & Preventive Maintenance',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=YE7VzlLtp-4',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Solar PV panel cleaning routines, MPPT controller diagnostics, and lifecycle cost comparison vs grid power.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'Pump House Logbook & Residual Chlorine Register',
+                type: 'PDF',
+                pdfPages: 3,
+                content: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                teacherEmail: 'dbose.phed@gmail.com',
+                teacherName: 'Er. Debabrata Bose',
+                teacherRank: 'Chief Public Health Engineer',
+                teacherOrg: 'PHE Directorate, West Bengal',
+                teacherPhoto: '',
+                description:
+                  '<p>Printable daily log sheets for pump hours, energy meter tracking, and tail-end FHTC residual chlorine checks.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'O&M Governance Readiness Quiz',
+                type: 'Quiz',
+                estimatedMinutes: 4,
+                content:
+                  'Verify key VWSC O&M governance metrics: 50% women representation, quarterly Gram Sabha disclosure, and 15th FC tied-grant convergence.',
+                teacherEmail: 'dbose.phed@gmail.com',
+                teacherName: 'Er. Debabrata Bose',
+                teacherRank: 'Chief Public Health Engineer',
+                teacherOrg: 'PHE Directorate, West Bengal',
+                teacherPhoto: '',
+                description:
+                  '<p>Final module readiness check before unlocking your Course Completion Certificate.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+        ],
+      },
+
+      // ---------------------------------------------------------------------
+      // COURSE 3 (FRESH): 3 Modules, 8 Chapters (0% started)
+      // ---------------------------------------------------------------------
+      {
+        id: 'batch_17_jjm_water_quality',
+        name: 'Drinking Water Quality Surveillance & FTK Operations under JJM',
+        batchNumber: '17',
+        taggedAssistantEmail: 'tapas.niwas@gmail.com',
+        status: 'Active',
+        details: {
+          startDate: '2026-08-05',
+          endDate: '2026-08-19',
+          coordinatorName: 'Dr. A. K. Sharma',
+          sector: 'Water',
+          courseType: 'Certificate Course',
+          objectives:
+            'Strengthen District & State Water Testing Laboratories (NABL accreditation readiness) and community-led Field Test Kit (FTK) monitoring.',
+          outcomes:
+            'Trainees will calibrate turbidity/fluoride/arsenic kits and upload verified WQMIS village water quality reports.',
+          syllabusUrl: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+          syllabusFileName: 'JJM_Water_Quality_Batch17.pdf',
+        },
+        finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
+        modules: [
+          {
+            number: 1,
+            name: 'WQMIS & BIS 10500:2012 Drinking Water Standards',
+            chapters: [
+              {
+                number: 1,
+                name: 'BIS Acceptable & Permissible Limits Overview',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Detailed review of fluoride, arsenic, iron, nitrate, TDS, hardness, and residual chlorine thresholds under BIS 10500:2012.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'BIS 10500 Parameter Reference Handbook',
+                type: 'PDF',
+                pdfPages: 6,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Laboratory reference handbook summarizing reagent preparation, glassware sterilization, and sample preservation hold-times.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'WQMIS National Portal Walkthrough',
+                type: 'URL',
+                estimatedMinutes: 4,
+                content: 'https://ejalshakti.gov.in/WQMIS',
+                teacherEmail: 'dbose.phed@gmail.com',
+                teacherName: 'Er. Debabrata Bose',
+                teacherRank: 'Chief Public Health Engineer',
+                teacherOrg: 'PHE Directorate, West Bengal',
+                teacherPhoto: '',
+                description:
+                  '<p>Logging sample chains of custody and generating sanitary survey alerts across blocks on the eJalShakti WQMIS portal.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+          {
+            number: 2,
+            name: 'Bacteriological Testing & Remedial Chlorination',
+            chapters: [
+              {
+                number: 1,
+                name: 'H2S Strip Vial & Membrane Filtration Protocol',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=LXb3EKWsInQ',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Step-by-step demonstration of aseptic water sampling from standposts, incubator handling, and colony counting.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'Women FTK Training Flipbook (5 Trained Women per GP)',
+                type: 'PDF',
+                pdfPages: 4,
+                content: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                teacherEmail: 'meenakshi.iit@gmail.com',
+                teacherName: 'Prof. Meenakshi Sundaram',
+                teacherRank: 'Associate Professor',
+                teacherOrg: 'IIT Madras Environmental Engineering',
+                teacherPhoto: '',
+                description:
+                  '<p>Community trainer visual guide for teaching VWSC women volunteers pH, turbidity, iron, and E. coli screening.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'Bacteriological & Chlorination Check Quiz',
+                type: 'Quiz',
+                estimatedMinutes: 5,
+                content:
+                  'Q1. Minimum free residual chlorine required at the tail-end tap (FHTC) in rural piped supply.\nQ2. Incubation temperature and duration for H2S bacteriological vials.\nQ3. Immediate protocol on positive faecal coliform detection.',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Checkpoint validation of disinfection dosing and confirmatory lab escalation steps.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+          {
+            number: 3,
+            name: 'NABL Accreditation & Geogenic Mitigation',
+            chapters: [
+              {
+                number: 1,
+                name: 'Arsenic & Fluoride Community Water Purification Plants',
+                type: 'PDF',
+                pdfPages: 8,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Comparative technical dossier on activated alumina, ion-exchange, RO reject management, and safe sludge disposal.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'ISO/IEC 17025 Internal Quality Control Exercise',
+                type: 'Other',
+                estimatedMinutes: 5,
+                content:
+                  'Review your District Lab calibration log:\n- Duplicate sample RPD check (< 10%)\n- Certified Reference Material (CRM) recovery range (90%–110%)\n- Method blank verification before each analytical batch.',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Pre-audit checklist for District Water Testing Laboratories preparing for NABL assessment.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+        ],
+      },
+
+      // ---------------------------------------------------------------------
+      // COURSE 4 (FRESH): 2 Modules, 6 Chapters (0% started)
+      // ---------------------------------------------------------------------
+      {
+        id: 'batch_18_greywater_fssm',
+        name: 'Faecal Sludge & Greywater Reuse in Peri-Urban Gram Panchayats',
+        batchNumber: '18',
+        taggedAssistantEmail: 'kavita.niwas@gmail.com',
+        status: 'Active',
+        details: {
+          startDate: '2026-09-14',
+          endDate: '2026-09-25',
+          coordinatorName: 'Prof. Meenakshi Sundaram',
+          sector: 'Sanitation',
+          courseType: 'Certificate Course',
+          objectives:
+            'Design decentralized FSTPs, planted drying beds, and DEWATS modules compliant with PEMSR Act 2013 safety norms.',
+          outcomes:
+            'District engineers will prepare DPR estimates for cluster FSTPs serving 3–5 adjacent Gram Panchayats.',
+          syllabusUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+          syllabusFileName: 'FSSM_PeriUrban_Batch18.pdf',
+        },
+        finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
+        modules: [
+          {
+            number: 1,
+            name: 'Septage Characterization & Desludging Safety',
+            chapters: [
+              {
+                number: 1,
+                name: 'FSM Containment Systems & Pit Desludging Norms (PDF)',
+                type: 'PDF',
+                pdfPages: 5,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+                teacherEmail: 'meenakshi.iit@gmail.com',
+                teacherName: 'Prof. Meenakshi Sundaram',
+                teacherRank: 'Associate Professor',
+                teacherOrg: 'IIT Madras Environmental Engineering',
+                teacherPhoto: '',
+                description:
+                  '<p>Engineering comparison of twin leach pits, standard septic tanks with baffle walls, and scheduled desludging frequency.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'PEMSR Act 2013 & Mechanized Desludging SOP',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=YE7VzlLtp-4',
+                teacherEmail: 'meenakshi.iit@gmail.com',
+                teacherName: 'Prof. Meenakshi Sundaram',
+                teacherRank: 'Associate Professor',
+                teacherOrg: 'IIT Madras Environmental Engineering',
+                teacherPhoto: '',
+                description:
+                  '<p>PPE mandates, vacuum tanker licensing, gas detector protocols, and digital manifest tracking from household to FSTP.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'NAMASTE Mechanized Sanitation Registry Portal',
+                type: 'URL',
+                estimatedMinutes: 4,
+                content: 'https://swachhbharatmission.ddws.gov.in',
+                teacherEmail: 'venkataraman.niwas@gmail.com',
+                teacherName: 'Shri R. Venkataraman',
+                teacherRank: 'Senior Fellow',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Guidelines for registering Emergency Response Sanitation Units (ERSUs) and private desludging operators at district level.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+          {
+            number: 2,
+            name: 'Cluster FSTP & DEWATS Plant Engineering',
+            chapters: [
+              {
+                number: 1,
+                name: 'Planted Drying Beds & Co-Composting Engineering Manual',
+                type: 'PDF',
+                pdfPages: 7,
+                content: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Sizing charts for unplanted/planted sludge drying beds, reed selection (Typha / Phragmites), and pathogen die-off curing cycles.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'Constructed Wetlands & Greywater Reuse in Agriculture',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Field case studies of subsurface-flow wetlands producing safe irrigation effluent for peri-urban Gram Panchayats.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'FSTP Design Calculation Quiz',
+                type: 'Quiz',
+                estimatedMinutes: 5,
+                content:
+                  'Calculate KLD capacity for a 5-GP cluster FSTP serving 12,000 septic-tank households on a 3-year desludging cycle.',
+                teacherEmail: 'meenakshi.iit@gmail.com',
+                teacherName: 'Prof. Meenakshi Sundaram',
+                teacherRank: 'Associate Professor',
+                teacherOrg: 'IIT Madras Environmental Engineering',
+                teacherPhoto: '',
+                description:
+                  '<p>Numerical sizing verification for rural-urban convergence FSTP proposals.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+        ],
+      },
+
+      // ---------------------------------------------------------------------
+      // COURSE 5 (FRESH): 2 Modules, 5 Chapters (0% started)
+      // ---------------------------------------------------------------------
+      {
+        id: 'batch_19_rainwater_spring',
+        name: 'Source Sustainability, Rainwater Harvesting & Spring-shed Management',
+        batchNumber: '19',
+        taggedAssistantEmail: 'kavita.niwas@gmail.com',
+        status: 'Active',
+        details: {
+          startDate: '2026-10-05',
+          endDate: '2026-10-16',
+          coordinatorName: 'Dr. Arvind Kumar Kulkarni',
+          sector: 'Water',
+          courseType: 'Certificate Course',
+          objectives:
+            'Protect drinking water sources through hydrogeological aquifer mapping, rooftop rainwater harvesting, and Himalayan/hilly spring rejuvenation.',
+          outcomes:
+            'Engineers will integrate source-sustainability structures into Gram Panchayat Action Plans under JJM–MGNREGS convergence.',
+          syllabusUrl: 'https://jaljeevanmission.gov.in',
+          syllabusFileName: 'Source_Sustainability_Batch19.pdf',
+        },
+        finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
+        modules: [
+          {
+            number: 1,
+            name: 'Hydrogeology & Aquifer Recharge Interventions',
+            chapters: [
+              {
+                number: 1,
+                name: 'Catchment Mapping & Contour Bunding Video Lecture',
+                type: 'YouTube',
+                content: 'https://www.youtube.com/watch?v=LXb3EKWsInQ',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Understanding recharge vs discharge zones, fracture-trace delineation, and site selection for check dams and percolation tanks.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'Catch the Rain & Rooftop Harvesting Technical Compendium',
+                type: 'PDF',
+                pdfPages: 10,
+                content: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
+                teacherEmail: 'dbose.phed@gmail.com',
+                teacherName: 'Er. Debabrata Bose',
+                teacherRank: 'Chief Public Health Engineer',
+                teacherOrg: 'PHE Directorate, West Bengal',
+                teacherPhoto: '',
+                description:
+                  '<p>Detailed engineering drawings for first-flush diverters, sand-gravel filter chambers, and recharge shaft borewell protection.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 3,
+                name: 'Jal Shakti Abhiyan Portal & GIS Layers',
+                type: 'URL',
+                estimatedMinutes: 3,
+                content: 'https://jaljeevanmission.gov.in',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Accessing Bhuvan watershed overlays and district groundwater stress classification layers for source planning.</p>',
+                isCollapsed: true,
+              },
+            ],
+          },
+          {
+            number: 2,
+            name: 'Spring-Shed Rejuvenation & Community Convergence',
+            chapters: [
+              {
+                number: 1,
+                name: 'Field Activity: Spring Discharge Measurement Protocol',
+                type: 'Other',
+                estimatedMinutes: 5,
+                content:
+                  'Conduct volumetric bucket-and-stopwatch spring discharge logging across lean (May) and post-monsoon (October) periods in litres per minute (LPM). Record EC, pH, and surrounding land-use changes.',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Practical field monitoring sheet for Para-hydrogeologists and VWSC members.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 2,
+                name: 'Source Sustainability & Recharge Quiz',
+                type: 'Quiz',
+                estimatedMinutes: 4,
+                content:
+                  'Q1. Minimum distance between a borewell recharge structure and any nearby pit latrine.\nQ2. Why do staggered contour trenches outperform continuous trenches on steep slopes?',
+                teacherEmail: 'arvind.neeri@gmail.com',
+                teacherName: 'Dr. Arvind Kumar Kulkarni',
+                teacherRank: 'Assistant Professor',
+                teacherOrg: 'CSIR-NEERI, Nagpur',
+                teacherPhoto: '',
+                description:
+                  '<p>Final chapter check before attempting the Proctored Certification Exam.</p>',
                 isCollapsed: true,
               },
             ],
@@ -690,13 +1116,30 @@ export function buildRichSampleStore(): DesignPreviewStore {
           enrolledBy: 'praveen.niwas@gmail.com',
         },
       ],
+      batch_19_rainwater_spring: [
+        {
+          email: 'rajeshwari.sharma@gmail.com',
+          name: 'Er. Rajeshwari Sharma',
+          organisation: 'PHED Rajasthan',
+          stateUt: 'Rajasthan',
+          enrolledBy: 'kavita.niwas@gmail.com',
+        },
+        {
+          email: 'rohit.iph@gmail.com',
+          name: 'Er. Rohit Thakur',
+          organisation: 'Jal Shakti Vibhag HP',
+          stateUt: 'Himachal Pradesh',
+          enrolledBy: 'kavita.niwas@gmail.com',
+        },
+      ],
     },
     progressByKey: {
+      // MIDWAY: 4 of 9 chapters completed (Module 1 complete + Module 2 Ch 1 complete)
       design_preview_uid_batch_16_odf_plus: {
         uid: 'design_preview_uid',
-        email: 'rajeshwari.sharma@gmail.com',
+        email: 'director@spmniwas.in',
         courseId: 'batch_16_odf_plus',
-        completedChapters: ['0_0', '0_1'],
+        completedChapters: ['m0_c0', 'm0_c1', 'm0_c2', 'm1_c0'],
         exam: {
           completed: false,
           passed: false,
@@ -707,11 +1150,12 @@ export function buildRichSampleStore(): DesignPreviewStore {
           certificateId: null,
         },
       },
+      // COMPLETE: All 6 of 6 chapters completed + Final Exam passed + Certificate issued
       design_preview_uid_batch_15_vwsc_om: {
         uid: 'design_preview_uid',
-        email: 'rajeshwari.sharma@gmail.com',
+        email: 'director@spmniwas.in',
         courseId: 'batch_15_vwsc_om',
-        completedChapters: ['0_0', '0_1'],
+        completedChapters: ['m0_c0', 'm0_c1', 'm0_c2', 'm1_c0', 'm1_c1', 'm1_c2'],
         exam: {
           completed: true,
           passed: true,

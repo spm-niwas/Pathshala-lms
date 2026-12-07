@@ -27,13 +27,6 @@ html, body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-.exam-locked {
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-}
-
 @media print {
   body * { visibility: hidden; }
   #certificate-printable, #certificate-printable * { visibility: visible; }

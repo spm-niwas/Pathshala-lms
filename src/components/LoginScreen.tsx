@@ -73,7 +73,7 @@ const ROLE_OPTIONS: {
   {
     role: 'student',
     label: 'Participant',
-    hint: 'Access enrolled course chapters, PDFs, doubt forum, proctored exam, and certificate.',
+    hint: 'Access enrolled course chapters, PDFs, learning resources, and completion certificate.',
   },
   {
     role: 'assistant',

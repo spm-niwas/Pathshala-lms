@@ -77,6 +77,9 @@ export interface CourseChapter {
   name: string;
   type: ChapterType;
   content: string;
+  durationSeconds?: number;
+  estimatedMinutes?: number;
+  pdfPages?: number;
   teacherEmail?: string;
   teacherName?: string;
   teacherRank?: string;
@@ -173,5 +176,4 @@ export interface StudentDoubt {
 export type StudentActiveView =
   | { type: 'profile' }
   | { type: 'chapter'; modIndex: number; chIndex: number }
-  | { type: 'exam' }
   | { type: 'certificate' };

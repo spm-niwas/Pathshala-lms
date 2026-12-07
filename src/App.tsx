@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { ArrowLeft, CheckCircle2, Info, AlertTriangle, XCircle } from 'lucide-react';
-import { auth, googleProvider } from './firebase';
+import { auth, googleProvider, setWorkspaceAccessToken } from './firebase';
 import { AdminWorkspace } from './components/AdminWorkspace';
 import { AssistantWorkspace } from './components/AssistantWorkspace';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -85,6 +85,7 @@ export default function App() {
       setPreviewCourseId(undefined);
 
       if (!currentUser || !currentUser.email || !currentUser.emailVerified) {
+        setWorkspaceAccessToken(null);
         setActualRole('unassigned');
         setPreviewRole('unassigned');
         setAuthReady(true);
@@ -114,8 +115,12 @@ export default function App() {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       if (!cred.user.emailVerified) {
+        setWorkspaceAccessToken(null);
         showToast('Please sign in with a verified Google or Google Workspace email.', 'error');
         await signOut(auth);
+      } else {
+        const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+        setWorkspaceAccessToken(oauthCred?.accessToken || null);
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Google sign-in failed.';
@@ -176,6 +181,7 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    setWorkspaceAccessToken(null);
     await signOut(auth);
     setActualRole('unassigned');
     setPreviewRole('unassigned');
@@ -226,6 +232,10 @@ export default function App() {
               setDesignPreviewRole('unassigned');
             }}
             onGoogleSignIn={handleGoogleSignIn}
+            onGoHome={() => {
+              setPreviewCourseId(undefined);
+              setWorkspaceResetKey((k) => k + 1);
+            }}
             logoDataUrl={logoDataUrl}
             onSignOut={handleSignOut}
           />

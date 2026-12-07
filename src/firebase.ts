@@ -1,13 +1,40 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
+export const WORKSPACE_SCOPES = ['https://www.googleapis.com/auth/gmail.send'] as const;
+
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const firestoreDbId =
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
+  'ai-studio-448f7027-ce81-484e-bac2-56ef43c76077';
+export const db = getFirestore(app, firestoreDbId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+WORKSPACE_SCOPES.forEach((scope) => googleProvider.addScope(scope));
+
+// In-memory Google Workspace OAuth access token (never persisted to localStorage/sessionStorage)
+let cachedWorkspaceAccessToken: string | null = null;
+
+export function setWorkspaceAccessToken(token: string | null): void {
+  cachedWorkspaceAccessToken = token;
+}
+
+export function getWorkspaceAccessToken(): string | null {
+  return cachedWorkspaceAccessToken;
+}
+
+export async function requestGmailSendAuthorization(): Promise<string | null> {
+  const result = await signInWithPopup(auth, googleProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  const token = credential?.accessToken || null;
+  if (token) {
+    cachedWorkspaceAccessToken = token;
+  }
+  return token;
+}
 
 export enum OperationType {
   CREATE = 'create',

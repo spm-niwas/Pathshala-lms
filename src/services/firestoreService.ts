@@ -804,6 +804,21 @@ export async function removeParticipantFromCourse(courseId: string, emailRaw: st
 // ---------------------------------------------------------------------------
 // Student Progress & Certificates
 // ---------------------------------------------------------------------------
+export async function listStudentProgressForUser(uid: string): Promise<StudentProgress[]> {
+  if (!uid) return [];
+  if (!isLiveSession()) {
+    return Object.values(designStore.progressByKey).filter((p) => p.uid === uid);
+  }
+  const path = 'progress';
+  try {
+    const q = query(collection(db, path), where('uid', '==', uid), limit(50));
+    const snaps = await getDocs(q);
+    return snaps.docs.map((d) => d.data() as StudentProgress);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
 export async function loadStudentProgress(uid: string, courseId: string): Promise<StudentProgress | null> {
   const progressId = `${uid}_${courseId}`;
   if (!isLiveSession()) {
@@ -1069,20 +1084,45 @@ export async function seedStarterSpmNiwasCourse(actorEmail: string): Promise<voi
 
   const currentUid = auth.currentUser?.uid;
   const currentEmail = auth.currentUser?.email?.trim().toLowerCase();
-  if (currentUid && currentEmail && sample.doubts.length > 0) {
-    const firstDoubt = sample.doubts[0];
-    await setDoc(doc(db, 'doubts', 'doubt_sample_1'), {
-      courseId: firstDoubt.courseId,
-      courseName: firstDoubt.courseName,
-      moduleLabel: firstDoubt.moduleLabel,
-      studentUid: currentUid,
-      studentName: auth.currentUser?.displayName || firstDoubt.studentName,
-      studentEmail: currentEmail,
-      question: firstDoubt.question,
-      status: 'Open',
-      reply: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+  if (currentUid && currentEmail) {
+    // Seed midway & complete progress states for testing in live Firestore
+    const progressSeeds = [
+      {
+        courseId: 'batch_16_odf_plus',
+        data: sample.progressByKey.design_preview_uid_batch_16_odf_plus,
+      },
+      {
+        courseId: 'batch_15_vwsc_om',
+        data: sample.progressByKey.design_preview_uid_batch_15_vwsc_om,
+      },
+    ];
+    for (const item of progressSeeds) {
+      if (!item.data) continue;
+      await setDoc(doc(db, 'progress', `${currentUid}_${item.courseId}`), {
+        uid: currentUid,
+        email: currentEmail,
+        courseId: item.courseId,
+        completedChapters: item.data.completedChapters,
+        exam: item.data.exam,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    if (sample.doubts.length > 0) {
+      const firstDoubt = sample.doubts[0];
+      await setDoc(doc(db, 'doubts', 'doubt_sample_1'), {
+        courseId: firstDoubt.courseId,
+        courseName: firstDoubt.courseName,
+        moduleLabel: firstDoubt.moduleLabel,
+        studentUid: currentUid,
+        studentName: auth.currentUser?.displayName || firstDoubt.studentName,
+        studentEmail: currentEmail,
+        question: firstDoubt.question,
+        status: 'Open',
+        reply: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
   }
 }
