@@ -198,6 +198,21 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLiveHostAccount(data, docId) {
+      return data.keys().hasAll(['id', 'platform', 'label', 'email', 'isDefault', 'status', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'platform', 'label', 'email', 'defaultRoomUrl', 'isDefault', 'status', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id) && data.id == docId
+        && data.platform in ['Webex', 'GoogleMeet']
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && isValidEmailId(data.email)
+        && (!('defaultRoomUrl' in data) || (data.defaultRoomUrl is string && data.defaultRoomUrl.size() <= 500))
+        && data.isDefault is bool
+        && data.status in ['Active', 'Inactive']
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Connection Health Check Document
     // -------------------------------------------------------------------------
@@ -214,6 +229,26 @@ service cloud.firestore {
         && isValidId(settingId) && settingId == 'portal'
         && isValidPortalSettings(incoming())
         && incoming().updatedAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Live Conferencing Host Accounts (/liveHostAccounts/{accountId})
+    // -------------------------------------------------------------------------
+    match /liveHostAccounts/{accountId} {
+      allow get: if isValidId(accountId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isSuperAdmin()
+        && isValidId(accountId)
+        && isValidLiveHostAccount(incoming(), accountId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin()
+        && isValidId(accountId)
+        && isValidLiveHostAccount(incoming(), accountId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['platform', 'label', 'email', 'defaultRoomUrl', 'isDefault', 'status', 'updatedBy', 'updatedAt']);
+      allow delete: if isSuperAdmin() && isValidId(accountId);
     }
 
     // -------------------------------------------------------------------------

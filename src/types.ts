@@ -110,6 +110,21 @@ export interface CourseDetails {
   googleMeetUrl?: string;
 }
 
+export type LiveHostPlatform = 'Webex' | 'GoogleMeet';
+
+export interface LiveHostAccount {
+  id: string;
+  platform: LiveHostPlatform;
+  label: string;
+  email: string;
+  defaultRoomUrl?: string;
+  isDefault: boolean;
+  status: 'Active' | 'Inactive';
+  updatedBy?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface FinalExamQuestion {
   id: number;
   module: string;

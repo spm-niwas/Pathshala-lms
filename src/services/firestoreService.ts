@@ -21,6 +21,7 @@ import {
   AssistantUser,
   CourseRecord,
   EnrollmentRecord,
+  LiveHostAccount,
   ParticipantRecord,
   PortalSettings,
   RegistrationRequest,
@@ -988,6 +989,180 @@ export async function replyToStudentDoubt(
 }
 
 // ---------------------------------------------------------------------------
+// Live Conferencing Host Accounts (Super Admin Managed)
+// ---------------------------------------------------------------------------
+export async function listLiveHostAccounts(): Promise<LiveHostAccount[]> {
+  if (!isLiveSession()) {
+    return [...designStore.liveHostAccounts];
+  }
+  const path = 'liveHostAccounts';
+  try {
+    const q = query(collection(db, path), limit(50));
+    const snaps = await getDocs(q);
+    return snaps.docs.map((d) => d.data() as LiveHostAccount);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function ensureDefaultLiveHostAccounts(actorEmail: string): Promise<LiveHostAccount[]> {
+  const existing = await listLiveHostAccounts();
+  if (existing.length > 0) return existing;
+
+  const cleanActor = (actorEmail || 'director@spmniwas.in').trim().toLowerCase() || 'director@spmniwas.in';
+  const defaults: LiveHostAccount[] = [
+    {
+      id: 'meet_director_spmniwas',
+      platform: 'GoogleMeet',
+      label: 'SPM NIWAS Director (Default)',
+      email: 'director@spmniwas.in',
+      defaultRoomUrl: '',
+      isDefault: true,
+      status: 'Active',
+      updatedBy: cleanActor,
+    },
+    {
+      id: 'webex_primary',
+      platform: 'Webex',
+      label: 'SPM NIWAS Webex Host (Primary)',
+      email: 'director@spmniwas.in',
+      defaultRoomUrl: '',
+      isDefault: true,
+      status: 'Active',
+      updatedBy: cleanActor,
+    },
+  ];
+
+  if (!isLiveSession()) {
+    designStore.liveHostAccounts = defaults;
+    saveDesignStore();
+    return defaults;
+  }
+
+  const batch = writeBatch(db);
+  const now = serverTimestamp();
+  for (const item of defaults) {
+    batch.set(doc(db, 'liveHostAccounts', item.id), {
+      id: item.id,
+      platform: item.platform,
+      label: item.label,
+      email: item.email,
+      ...(item.defaultRoomUrl ? { defaultRoomUrl: item.defaultRoomUrl } : {}),
+      isDefault: item.isDefault,
+      status: item.status,
+      updatedBy: cleanActor,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  try {
+    await batch.commit();
+    return defaults;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'liveHostAccounts');
+  }
+}
+
+export async function upsertLiveHostAccount(
+  account: Omit<LiveHostAccount, 'createdAt' | 'updatedAt'>,
+  isEdit: boolean
+): Promise<LiveHostAccount> {
+  const cleanId = account.id.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  const cleanEmail = account.email.trim().toLowerCase();
+  const cleanLabel = account.label.trim().slice(0, 120);
+  const cleanRoomUrl = (account.defaultRoomUrl || '').trim().slice(0, 500);
+  const cleanUpdatedBy = (account.updatedBy || 'director@spmniwas.in').trim().toLowerCase().slice(0, 128);
+
+  const normalized: LiveHostAccount = {
+    id: cleanId,
+    platform: account.platform,
+    label: cleanLabel,
+    email: cleanEmail,
+    ...(cleanRoomUrl ? { defaultRoomUrl: cleanRoomUrl } : {}),
+    isDefault: Boolean(account.isDefault),
+    status: account.status,
+    updatedBy: cleanUpdatedBy,
+  };
+
+  if (!isLiveSession()) {
+    let next = [...designStore.liveHostAccounts];
+    if (normalized.isDefault) {
+      next = next.map((h) =>
+        h.platform === normalized.platform && h.id !== normalized.id ? { ...h, isDefault: false } : h
+      );
+    }
+    const idx = next.findIndex((h) => h.id === normalized.id);
+    if (idx >= 0) next[idx] = normalized;
+    else next.push(normalized);
+    designStore.liveHostAccounts = next;
+    saveDesignStore();
+    return normalized;
+  }
+
+  const path = `liveHostAccounts/${cleanId}`;
+  try {
+    if (normalized.isDefault) {
+      const all = await listLiveHostAccounts();
+      const siblings = all.filter((h) => h.platform === normalized.platform && h.id !== cleanId && h.isDefault);
+      if (siblings.length > 0) {
+        const batch = writeBatch(db);
+        for (const sib of siblings) {
+          batch.update(doc(db, 'liveHostAccounts', sib.id), {
+            isDefault: false,
+            updatedBy: cleanUpdatedBy,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
+    }
+
+    if (isEdit) {
+      await updateDoc(doc(db, 'liveHostAccounts', cleanId), {
+        platform: normalized.platform,
+        label: normalized.label,
+        email: normalized.email,
+        defaultRoomUrl: cleanRoomUrl,
+        isDefault: normalized.isDefault,
+        status: normalized.status,
+        updatedBy: cleanUpdatedBy,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(doc(db, 'liveHostAccounts', cleanId), {
+        id: cleanId,
+        platform: normalized.platform,
+        label: normalized.label,
+        email: normalized.email,
+        defaultRoomUrl: cleanRoomUrl,
+        isDefault: normalized.isDefault,
+        status: normalized.status,
+        updatedBy: cleanUpdatedBy,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return normalized;
+  } catch (err) {
+    handleFirestoreError(err, isEdit ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function deleteLiveHostAccount(accountId: string): Promise<void> {
+  if (!isLiveSession()) {
+    designStore.liveHostAccounts = designStore.liveHostAccounts.filter((h) => h.id !== accountId);
+    saveDesignStore();
+    return;
+  }
+  const path = `liveHostAccounts/${accountId}`;
+  try {
+    await deleteDoc(doc(db, 'liveHostAccounts', accountId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Explicit Sample Data Seeder (Persisted locally in Design Mode or batch-written in Firestore)
 // ---------------------------------------------------------------------------
 export async function seedStarterSpmNiwasCourse(actorEmail: string): Promise<void> {
@@ -1060,6 +1235,21 @@ export async function seedStarterSpmNiwasCourse(actorEmail: string): Promise<voi
       details: course.details,
       modules: course.modules,
       ...(course.finalExamQuestions ? { finalExamQuestions: course.finalExamQuestions } : {}),
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  for (const host of sample.liveHostAccounts) {
+    batch.set(doc(db, 'liveHostAccounts', host.id), {
+      id: host.id,
+      platform: host.platform,
+      label: host.label,
+      email: host.email.toLowerCase(),
+      defaultRoomUrl: host.defaultRoomUrl || '',
+      isDefault: host.isDefault,
+      status: host.status,
+      updatedBy: actorEmail.trim().toLowerCase() || 'director@spmniwas.in',
       createdAt: now,
       updatedAt: now,
     });

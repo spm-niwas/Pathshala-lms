@@ -3,6 +3,7 @@ import {
   AssistantUser,
   CourseRecord,
   EnrollmentRecord,
+  LiveHostAccount,
   ParticipantRecord,
   PortalSettings,
   RegistrationRequest,
@@ -23,9 +24,10 @@ export interface DesignPreviewStore {
   enrollmentsByCourse: Record<string, EnrollmentRecord[]>;
   progressByKey: Record<string, StudentProgress>;
   doubts: StudentDoubt[];
+  liveHostAccounts: LiveHostAccount[];
 }
 
-const STORAGE_KEY = 'pathshala_spm_niwas_design_store_v4';
+const STORAGE_KEY = 'pathshala_spm_niwas_design_store_v5';
 
 export function buildRichSampleStore(): DesignPreviewStore {
   return {
@@ -1279,6 +1281,28 @@ export function buildRichSampleStore(): DesignPreviewStore {
         repliedByEmail: 'dbose.phed@gmail.com',
       },
     ],
+    liveHostAccounts: [
+      {
+        id: 'meet_director_spmniwas',
+        platform: 'GoogleMeet',
+        label: 'SPM NIWAS Director (Default)',
+        email: 'director@spmniwas.in',
+        defaultRoomUrl: 'https://meet.google.com/spm-niws-dir',
+        isDefault: true,
+        status: 'Active',
+        updatedBy: 'director@spmniwas.in',
+      },
+      {
+        id: 'webex_primary',
+        platform: 'Webex',
+        label: 'SPM NIWAS Webex Host (Primary)',
+        email: 'director@spmniwas.in',
+        defaultRoomUrl: 'https://spmniwas.webex.com/meet/classroom1',
+        isDefault: true,
+        status: 'Active',
+        updatedBy: 'director@spmniwas.in',
+      },
+    ],
   };
 }
 
@@ -1305,6 +1329,9 @@ function loadInitialDesignStore(): DesignPreviewStore {
       enrollmentsByCourse: parsed.enrollmentsByCourse || seed.enrollmentsByCourse,
       progressByKey: parsed.progressByKey || seed.progressByKey,
       doubts: Array.isArray(parsed.doubts) ? parsed.doubts : seed.doubts,
+      liveHostAccounts: Array.isArray(parsed.liveHostAccounts)
+        ? parsed.liveHostAccounts
+        : seed.liveHostAccounts,
     };
   } catch {
     return seed;
@@ -1334,5 +1361,6 @@ export function resetDesignStoreToSampleData(): void {
   designStore.enrollmentsByCourse = fresh.enrollmentsByCourse;
   designStore.progressByKey = fresh.progressByKey;
   designStore.doubts = fresh.doubts;
+  designStore.liveHostAccounts = fresh.liveHostAccounts;
   saveDesignStore();
 }
