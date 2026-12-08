@@ -12,9 +12,17 @@ import {
   Settings,
   Trash2,
   Upload,
+  Video,
   X,
 } from 'lucide-react';
 import { INDIA_STATES_AND_UTS } from '../constants';
+import {
+  createGoogleMeetLiveSpace,
+  createWebexLiveMeeting,
+  getWebexConnection,
+  setWebexConnection,
+  verifyAndConnectWebexToken,
+} from '../services/conferencingService';
 import {
   deleteParticipant,
   deleteRegistrationRequest,
@@ -93,9 +101,21 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
     outcomes: '',
     syllabusUrl: '',
     syllabusFileName: '',
+    webexRoomUrl: '',
+    googleMeetUrl: '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+
+  // Live Conferencing (Webex & Google Meet)
+  const [webexConn, setWebexConn] = useState(() => getWebexConnection());
+  const [webexModalOpen, setWebexModalOpen] = useState(false);
+  const [webexTokenInput, setWebexTokenInput] = useState('');
+  const [connectingWebex, setConnectingWebex] = useState(false);
+  const [pendingWebexTarget, setPendingWebexTarget] = useState<
+    { type: 'profile' } | { type: 'chapter'; mIdx: number; cIdx: number } | null
+  >(null);
+  const [generatingMeetingKey, setGeneratingMeetingKey] = useState<string | null>(null);
 
   // Classroom Search
   const [classroomSearch, setClassroomSearch] = useState('');
@@ -205,6 +225,8 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
       outcomes: d?.outcomes || '',
       syllabusUrl: d?.syllabusUrl || '',
       syllabusFileName: d?.syllabusFileName || '',
+      webexRoomUrl: d?.webexRoomUrl || '',
+      googleMeetUrl: d?.googleMeetUrl || '',
     });
     const saved = Boolean(
       (d?.startDate || '').trim() &&
@@ -259,6 +281,8 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
         outcomes: profileDraft.outcomes.trim(),
         syllabusUrl: (profileDraft.syllabusUrl || '').trim(),
         syllabusFileName: (profileDraft.syllabusFileName || '').trim(),
+        webexRoomUrl: (profileDraft.webexRoomUrl || '').trim(),
+        googleMeetUrl: (profileDraft.googleMeetUrl || '').trim(),
       };
       await updateCourseContentAndProfile(selectedCourse.id, { details: cleaned });
       setCourses((prev) =>
@@ -269,6 +293,104 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
       showToast('Course Profile saved. Manage Content is now active.', 'success');
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleGenerateGoogleMeet = async (
+    target: { type: 'profile' } | { type: 'chapter'; mIdx: number; cIdx: number }
+  ) => {
+    const key =
+      target.type === 'profile' ? 'profile_meet' : `ch_meet_${target.mIdx}_${target.cIdx}`;
+    setGeneratingMeetingKey(key);
+    try {
+      const res = await createGoogleMeetLiveSpace();
+      if (!res.ok) {
+        showToast(res.error, 'warning');
+        return;
+      }
+      if (target.type === 'profile') {
+        setProfileDraft((p) => ({ ...p, googleMeetUrl: res.meetingUri }));
+      } else {
+        updateChapterField(target.mIdx, target.cIdx, { content: res.meetingUri });
+      }
+      showToast(
+        res.simulated
+          ? `Google Meet link ready (${res.meetingCode}). Sign in with Google for live Workspace room creation.`
+          : `Live Google Meet room created (${res.meetingCode}).`,
+        'success'
+      );
+    } finally {
+      setGeneratingMeetingKey(null);
+    }
+  };
+
+  const handleCreateWebexMeetingForTarget = async (
+    target: { type: 'profile' } | { type: 'chapter'; mIdx: number; cIdx: number }
+  ) => {
+    const conn = getWebexConnection();
+    if (!conn.connected) {
+      setPendingWebexTarget(target);
+      setWebexModalOpen(true);
+      return;
+    }
+
+    const key =
+      target.type === 'profile' ? 'profile_webex' : `ch_webex_${target.mIdx}_${target.cIdx}`;
+    setGeneratingMeetingKey(key);
+    try {
+      const ch =
+        target.type === 'chapter'
+          ? modulesDraft[target.mIdx]?.chapters?.[target.cIdx]
+          : undefined;
+      const title =
+        target.type === 'chapter' && ch?.name
+          ? `${selectedCourse?.name || 'Course'} - ${ch.name}`
+          : `${selectedCourse?.name || 'SPM NIWAS'} Live Class`;
+      const res = await createWebexLiveMeeting({
+        title,
+        startIso: ch?.meetingSchedule,
+        durationMinutes: ch?.estimatedMinutes || 60,
+      });
+      if (!res.ok) {
+        setWebexConn(getWebexConnection());
+        if (res.needsToken) {
+          setPendingWebexTarget(target);
+          setWebexModalOpen(true);
+        }
+        showToast(res.error, 'warning');
+        return;
+      }
+      if (target.type === 'profile') {
+        setProfileDraft((p) => ({ ...p, webexRoomUrl: res.webLink }));
+      } else {
+        updateChapterField(target.mIdx, target.cIdx, { content: res.webLink });
+      }
+      showToast('Webex live meeting created and linked.', 'success');
+    } finally {
+      setGeneratingMeetingKey(null);
+    }
+  };
+
+  const handleConnectWebexSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setConnectingWebex(true);
+    try {
+      const res = await verifyAndConnectWebexToken(webexTokenInput);
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
+      setWebexConn(getWebexConnection());
+      setWebexTokenInput('');
+      setWebexModalOpen(false);
+      showToast(`Connected Webex account: ${res.displayName}`, 'success');
+      if (pendingWebexTarget) {
+        const nextTarget = pendingWebexTarget;
+        setPendingWebexTarget(null);
+        await handleCreateWebexMeetingForTarget(nextTarget);
+      }
+    } finally {
+      setConnectingWebex(false);
     }
   };
 
@@ -289,6 +411,7 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
           ? { estimatedMinutes: ch.estimatedMinutes }
           : {}),
         ...(ch.pdfPages && ch.pdfPages > 0 ? { pdfPages: ch.pdfPages } : {}),
+        ...(ch.meetingSchedule ? { meetingSchedule: ch.meetingSchedule } : {}),
         teacherEmail: ch.teacherEmail || '',
         teacherName: ch.teacherName || '',
         teacherRank: ch.teacherRank || '',
@@ -1229,6 +1352,39 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                         )}
                       </div>
                     )}
+
+                    {(selectedCourse.details?.webexRoomUrl ||
+                      selectedCourse.details?.googleMeetUrl) && (
+                      <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2">
+                        <div className="text-[11px] font-bold text-slate-500">
+                          Batch Live Class Rooms (Webex &amp; Google Meet)
+                        </div>
+                        <div className="flex flex-wrap gap-2.5">
+                          {selectedCourse.details?.webexRoomUrl && (
+                            <a
+                              href={selectedCourse.details.webexRoomUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[34px] px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-extrabold inline-flex items-center gap-1.5 transition"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              <span>Webex Classroom</span>
+                            </a>
+                          )}
+                          {selectedCourse.details?.googleMeetUrl && (
+                            <a
+                              href={selectedCourse.details.googleMeetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[34px] px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-extrabold inline-flex items-center gap-1.5 transition"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              <span>Google Meet Classroom</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-end">
@@ -1394,6 +1550,91 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                     </div>
                   </div>
 
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-slate-700">
+                          Batch Live Conferencing (Webex &amp; Google Meet)
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          Connect recurring live classroom links so participants can join directly from their portal.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (webexConn.connected) {
+                            setWebexConnection(null, null);
+                            setWebexConn(getWebexConnection());
+                            showToast('Disconnected Webex API session.', 'info');
+                          } else {
+                            setPendingWebexTarget(null);
+                            setWebexModalOpen(true);
+                          }
+                        }}
+                        className="min-h-[32px] px-3 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-300 text-xs font-bold text-slate-800 whitespace-nowrap"
+                      >
+                        {webexConn.connected ? 'Webex Connected (Disconnect)' : 'Connect Webex Account'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Webex Room / Meeting Link
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => void handleCreateWebexMeetingForTarget({ type: 'profile' })}
+                            disabled={generatingMeetingKey === 'profile_webex'}
+                            className="text-[11px] font-extrabold text-sky-700 hover:text-sky-900 disabled:opacity-50"
+                          >
+                            {generatingMeetingKey === 'profile_webex'
+                              ? 'Creating...'
+                              : '+ Create Webex Link'}
+                          </button>
+                        </div>
+                        <input
+                          type="url"
+                          value={profileDraft.webexRoomUrl || ''}
+                          onChange={(e) =>
+                            setProfileDraft((p) => ({ ...p, webexRoomUrl: e.target.value }))
+                          }
+                          placeholder="https://spmniwas.webex.com/meet/classroom"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-bold text-slate-700">
+                            Google Meet Link
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => void handleGenerateGoogleMeet({ type: 'profile' })}
+                            disabled={generatingMeetingKey === 'profile_meet'}
+                            className="text-[11px] font-extrabold text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
+                          >
+                            {generatingMeetingKey === 'profile_meet'
+                              ? 'Generating...'
+                              : '+ Generate Google Meet'}
+                          </button>
+                        </div>
+                        <input
+                          type="url"
+                          value={profileDraft.googleMeetUrl || ''}
+                          onChange={(e) =>
+                            setProfileDraft((p) => ({ ...p, googleMeetUrl: e.target.value }))
+                          }
+                          placeholder="https://meet.google.com/xxx-yyyy-zzz"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
@@ -1410,6 +1651,8 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                             outcomes: d?.outcomes || '',
                             syllabusUrl: d?.syllabusUrl || '',
                             syllabusFileName: d?.syllabusFileName || '',
+                            webexRoomUrl: d?.webexRoomUrl || '',
+                            googleMeetUrl: d?.googleMeetUrl || '',
                           });
                           setIsEditingProfile(false);
                         } else {
@@ -1792,6 +2035,8 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                                       <option value="URL">URL</option>
                                       <option value="PDF">PDF</option>
                                       <option value="YouTube">YouTube</option>
+                                      <option value="Webex">Webex Live Class</option>
+                                      <option value="GoogleMeet">Google Meet Live Class</option>
                                       <option value="Quiz">Quiz</option>
                                       <option value="Other">Other</option>
                                     </select>
@@ -1859,6 +2104,114 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                                           placeholder="https://www.youtube.com/watch?v=... or Video ID"
                                           className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-slate-50/60 focus:bg-white"
                                         />
+                                      </div>
+                                    ) : ch.type === 'Webex' || ch.type === 'GoogleMeet' ? (
+                                      <div className="space-y-2.5 p-3 rounded-xl bg-slate-50/80 border border-slate-200">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <span className="text-[11px] font-extrabold text-[#0B2545] inline-flex items-center gap-1.5">
+                                            <Video className="w-3.5 h-3.5 text-teal-700" />
+                                            <span>
+                                              {ch.type === 'Webex'
+                                                ? 'Webex Live Meeting Link'
+                                                : 'Google Meet Live Class Link'}
+                                            </span>
+                                          </span>
+                                          {ch.type === 'Webex' ? (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                void handleCreateWebexMeetingForTarget({
+                                                  type: 'chapter',
+                                                  mIdx,
+                                                  cIdx,
+                                                })
+                                              }
+                                              disabled={
+                                                generatingMeetingKey === `ch_webex_${mIdx}_${cIdx}`
+                                              }
+                                              className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-[11px] font-extrabold"
+                                            >
+                                              {generatingMeetingKey === `ch_webex_${mIdx}_${cIdx}`
+                                                ? 'Creating Webex...'
+                                                : webexConn.connected
+                                                  ? '+ Create Webex Meeting'
+                                                  : 'Connect Webex & Create'}
+                                            </button>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                void handleGenerateGoogleMeet({
+                                                  type: 'chapter',
+                                                  mIdx,
+                                                  cIdx,
+                                                })
+                                              }
+                                              disabled={
+                                                generatingMeetingKey === `ch_meet_${mIdx}_${cIdx}`
+                                              }
+                                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-extrabold"
+                                            >
+                                              {generatingMeetingKey === `ch_meet_${mIdx}_${cIdx}`
+                                                ? 'Generating Meet...'
+                                                : '+ Generate Google Meet'}
+                                            </button>
+                                          )}
+                                        </div>
+
+                                        <input
+                                          type="url"
+                                          value={ch.content}
+                                          onChange={(e) =>
+                                            updateChapterField(mIdx, cIdx, {
+                                              content: e.target.value,
+                                            })
+                                          }
+                                          placeholder={
+                                            ch.type === 'Webex'
+                                              ? 'https://spmniwas.webex.com/meet/classroom'
+                                              : 'https://meet.google.com/xxx-yyyy-zzz'
+                                          }
+                                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white"
+                                        />
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                          <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                              Session Date &amp; Time (opt.)
+                                            </label>
+                                            <input
+                                              type="datetime-local"
+                                              value={ch.meetingSchedule || ''}
+                                              onChange={(e) =>
+                                                updateChapterField(mIdx, cIdx, {
+                                                  meetingSchedule: e.target.value,
+                                                })
+                                              }
+                                              className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white"
+                                            />
+                                          </div>
+                                          <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                              Session Duration (mins, opt.)
+                                            </label>
+                                            <input
+                                              type="number"
+                                              min={10}
+                                              max={300}
+                                              value={ch.estimatedMinutes || ''}
+                                              onChange={(e) => {
+                                                const val = Number(e.target.value);
+                                                updateChapterField(mIdx, cIdx, {
+                                                  estimatedMinutes:
+                                                    val > 0 ? Math.round(val) : undefined,
+                                                });
+                                              }}
+                                              placeholder="60"
+                                              className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white tabular-nums"
+                                            />
+                                          </div>
+                                        </div>
                                       </div>
                                     ) : ch.type === 'URL' ? (
                                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -3215,6 +3568,65 @@ export const AssistantWorkspace: React.FC<AssistantWorkspaceProps> = ({
                   className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow"
                 >
                   Insert Link
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Connect Webex Account Modal */}
+      {webexModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div className="bg-[#0B2545] text-white px-5 py-3.5 flex items-center justify-between">
+              <h4 className="font-extrabold text-sm">Connect Webex Host Account</h4>
+              <button
+                type="button"
+                onClick={() => {
+                  setWebexModalOpen(false);
+                  setPendingWebexTarget(null);
+                }}
+                className="text-blue-200 hover:text-white p-1"
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleConnectWebexSubmit} className="p-5 space-y-3.5 text-sm">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Paste your Webex Personal Access Token from{' '}
+                <span className="font-semibold text-sky-800">developer.webex.com</span> to create Webex meetings directly inside Pathshala, or paste your existing Webex meeting link into the chapter URL field.
+              </p>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Webex Access Token
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={webexTokenInput}
+                  onChange={(e) => setWebexTokenInput(e.target.value)}
+                  placeholder="Paste Webex Bearer Token..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWebexModalOpen(false);
+                    setPendingWebexTarget(null);
+                  }}
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={connectingWebex}
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-extrabold shadow"
+                >
+                  {connectingWebex ? 'Verifying...' : 'Connect Webex'}
                 </button>
               </div>
             </form>

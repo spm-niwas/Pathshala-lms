@@ -3,7 +3,10 @@ import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-export const WORKSPACE_SCOPES = ['https://www.googleapis.com/auth/gmail.send'] as const;
+export const WORKSPACE_SCOPES = [
+  'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/meetings.space.created',
+] as const;
 
 const app = initializeApp(firebaseConfig);
 const firestoreDbId =
@@ -26,7 +29,7 @@ export function getWorkspaceAccessToken(): string | null {
   return cachedWorkspaceAccessToken;
 }
 
-export async function requestGmailSendAuthorization(): Promise<string | null> {
+export async function requestWorkspaceAuthorization(): Promise<string | null> {
   const result = await signInWithPopup(auth, googleProvider);
   const credential = GoogleAuthProvider.credentialFromResult(result);
   const token = credential?.accessToken || null;
@@ -34,6 +37,10 @@ export async function requestGmailSendAuthorization(): Promise<string | null> {
     cachedWorkspaceAccessToken = token;
   }
   return token;
+}
+
+export async function requestGmailSendAuthorization(): Promise<string | null> {
+  return requestWorkspaceAuthorization();
 }
 
 export enum OperationType {

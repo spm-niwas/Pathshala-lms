@@ -70,7 +70,7 @@ export interface RegistrationRequest {
   updatedAt?: unknown;
 }
 
-export type ChapterType = 'URL' | 'PDF' | 'YouTube' | 'Quiz' | 'Other';
+export type ChapterType = 'URL' | 'PDF' | 'YouTube' | 'Quiz' | 'Webex' | 'GoogleMeet' | 'Other';
 
 export interface CourseChapter {
   number: number;
@@ -80,6 +80,7 @@ export interface CourseChapter {
   durationSeconds?: number;
   estimatedMinutes?: number;
   pdfPages?: number;
+  meetingSchedule?: string;
   teacherEmail?: string;
   teacherName?: string;
   teacherRank?: string;
@@ -105,6 +106,8 @@ export interface CourseDetails {
   outcomes: string;
   syllabusUrl?: string;
   syllabusFileName?: string;
+  webexRoomUrl?: string;
+  googleMeetUrl?: string;
 }
 
 export interface FinalExamQuestion {

@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { User } from 'firebase/auth';
 import {
   Award,
+  Calendar,
   Check,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   FileText,
@@ -16,10 +18,16 @@ import {
   Pause,
   Play,
   Printer,
+  Video,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import {
+  buildSignedInGoogleMeetUrl,
+  buildSignedInWebexUrl,
+  formatScheduleLabel,
+} from '../services/conferencingService';
 import {
   sendCourseCompletionCertificateEmail,
   SendCertificateEmailResult,
@@ -177,6 +185,13 @@ function getChapterDurationSeconds(ch: CourseChapter, detectedMediaSec?: number)
       return Math.max(60, Math.round(ch.estimatedMinutes * 60));
     }
     return Math.max(180, 120 + descReadSec);
+  }
+
+  if (chType === 'Webex' || chType === 'GoogleMeet') {
+    if (ch.estimatedMinutes && ch.estimatedMinutes > 0) {
+      return Math.max(60, Math.round(ch.estimatedMinutes * 60));
+    }
+    return 2700; // Default 45 mins for live sessions
   }
 
   // Quiz or Other
@@ -749,6 +764,71 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
   }
 
   if (!activeCourse) {
+    const userEmail = user.email || '';
+    const userDisplayName = user.displayName || '';
+
+    interface LiveSessionEntry {
+      key: string;
+      platform: 'Webex' | 'GoogleMeet';
+      courseId: string;
+      courseName: string;
+      batchNumber: string;
+      title: string;
+      scheduleLabel: string;
+      joinUrl: string;
+    }
+
+    const upcomingLiveSessions: LiveSessionEntry[] = [];
+    courses.forEach((c) => {
+      if (c.details?.webexRoomUrl) {
+        upcomingLiveSessions.push({
+          key: `${c.id}_batch_webex`,
+          platform: 'Webex',
+          courseId: c.id,
+          courseName: c.name,
+          batchNumber: c.batchNumber,
+          title: `Batch ${c.batchNumber} Live Classroom (Webex)`,
+          scheduleLabel: 'Recurring Live Room',
+          joinUrl: buildSignedInWebexUrl(c.details.webexRoomUrl, userEmail, userDisplayName),
+        });
+      }
+      if (c.details?.googleMeetUrl) {
+        upcomingLiveSessions.push({
+          key: `${c.id}_batch_meet`,
+          platform: 'GoogleMeet',
+          courseId: c.id,
+          courseName: c.name,
+          batchNumber: c.batchNumber,
+          title: `Batch ${c.batchNumber} Live Classroom (Google Meet)`,
+          scheduleLabel: 'Recurring Live Room',
+          joinUrl: buildSignedInGoogleMeetUrl(c.details.googleMeetUrl, userEmail),
+        });
+      }
+      (c.modules || []).forEach((m, mIdx) => {
+        (m.chapters || []).forEach((ch, cIdx) => {
+          const t = ch.type || 'URL';
+          const rawUrl = (ch.content || '').trim();
+          if ((t === 'Webex' || t === 'GoogleMeet') && rawUrl) {
+            upcomingLiveSessions.push({
+              key: `${c.id}_m${mIdx}_c${cIdx}`,
+              platform: t,
+              courseId: c.id,
+              courseName: c.name,
+              batchNumber: c.batchNumber,
+              title: ch.name || `Live Session ${cIdx + 1}`,
+              scheduleLabel: ch.meetingSchedule
+                ? formatScheduleLabel(ch.meetingSchedule)
+                : 'Live Class Chapter',
+              joinUrl:
+                t === 'GoogleMeet'
+                  ? buildSignedInGoogleMeetUrl(rawUrl, userEmail)
+                  : buildSignedInWebexUrl(rawUrl, userEmail, userDisplayName),
+            });
+          }
+        });
+      });
+    });
+
     return (
       <main className="flex-1 px-3.5 py-6 sm:p-6 lg:p-8 pb-24 w-full">
         <div className="max-w-5xl mx-auto space-y-5">
@@ -763,9 +843,73 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Select a course card to open its curriculum, sessions, and completion certificate.
+              Select a course card to open its curriculum, or join a live Webex / Google Meet class directly signed in as{' '}
+              <strong className="text-slate-700">{userEmail}</strong>.
             </p>
           </div>
+
+          {upcomingLiveSessions.length > 0 && (
+            <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Video className="w-4 h-4 text-teal-700 shrink-0" />
+                  <h3 className="text-sm font-extrabold text-[#0B2545]">
+                    Live Classes — Webex &amp; Google Meet
+                  </h3>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Opens externally signed in as {userEmail}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {upcomingLiveSessions.slice(0, 6).map((sess) => (
+                  <div
+                    key={sess.key}
+                    className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${
+                      sess.platform === 'Webex'
+                        ? 'border-sky-200 bg-sky-50/50'
+                        : 'border-emerald-200 bg-emerald-50/50'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 text-[11px] font-extrabold">
+                        <span
+                          className={
+                            sess.platform === 'Webex' ? 'text-sky-800' : 'text-emerald-800'
+                          }
+                        >
+                          {sess.platform === 'Webex' ? 'Cisco Webex' : 'Google Meet'}
+                        </span>
+                        <span className="text-slate-300">·</span>
+                        <span className="text-slate-500 truncate">Batch {sess.batchNumber}</span>
+                      </div>
+                      <div className="text-xs sm:text-sm font-extrabold text-[#0B2545] truncate">
+                        {sess.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate tabular-nums">
+                        {sess.scheduleLabel}
+                      </div>
+                    </div>
+
+                    <a
+                      href={sess.joinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-1.5 shrink-0 transition ${
+                        sess.platform === 'Webex'
+                          ? 'bg-sky-700 hover:bg-sky-800'
+                          : 'bg-emerald-700 hover:bg-emerald-800'
+                      }`}
+                    >
+                      <span>Join</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {courses.map((c) => {
@@ -784,57 +928,102 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 ? formatDateDDMMYYYY(prog.exam.completedDate)
                 : '';
 
+              const webexJoinUrl = c.details?.webexRoomUrl
+                ? buildSignedInWebexUrl(c.details.webexRoomUrl, userEmail, userDisplayName)
+                : '';
+              const meetJoinUrl = c.details?.googleMeetUrl
+                ? buildSignedInGoogleMeetUrl(c.details.googleMeetUrl, userEmail)
+                : '';
+
               return (
-                <button
+                <div
                   key={c.id}
-                  type="button"
-                  onClick={() => setActiveCourseId(c.id)}
-                  className={`text-left group rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3 ${
+                  className={`group rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3 ${
                     isCompleted
                       ? 'border-emerald-300/90 hover:border-emerald-500 hover:bg-emerald-50/25'
                       : 'border-slate-200 hover:bg-teal-50/40 hover:border-teal-400'
                   }`}
                 >
-                  <div className="w-full flex items-center justify-between gap-2 text-xs">
-                    <span className="font-extrabold text-teal-800">Batch {c.batchNumber}</span>
-                    {isCompleted ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold tabular-nums">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>
-                          {completedDateStr ? `Completed · ${completedDateStr}` : 'Completed'}
+                  <button
+                    type="button"
+                    onClick={() => setActiveCourseId(c.id)}
+                    className="w-full text-left flex-1 flex flex-col gap-3 focus:outline-none"
+                  >
+                    <div className="w-full flex items-center justify-between gap-2 text-xs">
+                      <span className="font-extrabold text-teal-800">Batch {c.batchNumber}</span>
+                      {isCompleted ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold tabular-nums">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>
+                            {completedDateStr ? `Completed · ${completedDateStr}` : 'Completed'}
+                          </span>
                         </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`font-bold ${
-                          c.status === 'Active' ? 'text-emerald-700' : 'text-amber-700'
-                        }`}
-                      >
-                        {c.status}
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-base sm:text-lg font-extrabold text-[#0B2545] group-hover:text-teal-800 leading-snug">
-                      {c.name}
-                    </h3>
-                    {(c.details?.startDate || c.details?.endDate) && (
-                      <div className="text-xs text-slate-500 mt-1.5 font-medium tabular-nums">
-                        {c.details.startDate ? formatDateDDMMYYYY(c.details.startDate) : ''}
-                        {c.details.startDate && c.details.endDate ? ' to ' : ''}
-                        {c.details.endDate ? formatDateDDMMYYYY(c.details.endDate) : ''}
-                      </div>
-                    )}
-                  </div>
+                      ) : (
+                        <span
+                          className={`font-bold ${
+                            c.status === 'Active' ? 'text-emerald-700' : 'text-amber-700'
+                          }`}
+                        >
+                          {c.status}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-extrabold text-[#0B2545] group-hover:text-teal-800 leading-snug">
+                        {c.name}
+                      </h3>
+                      {(c.details?.startDate || c.details?.endDate) && (
+                        <div className="text-xs text-slate-500 mt-1.5 font-medium tabular-nums">
+                          {c.details.startDate ? formatDateDDMMYYYY(c.details.startDate) : ''}
+                          {c.details.startDate && c.details.endDate ? ' to ' : ''}
+                          {c.details.endDate ? formatDateDDMMYYYY(c.details.endDate) : ''}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+
+                  {(webexJoinUrl || meetJoinUrl) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {webexJoinUrl && (
+                        <a
+                          href={webexJoinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition"
+                        >
+                          <Video className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                          <span>Join Webex</span>
+                          <ExternalLink className="w-3 h-3 text-sky-600" />
+                        </a>
+                      )}
+                      {meetJoinUrl && (
+                        <a
+                          href={meetJoinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition"
+                        >
+                          <Video className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>Join Google Meet</span>
+                          <ExternalLink className="w-3 h-3 text-emerald-600" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
                     <span>
                       {c.details?.sector || 'Water'} · {c.details?.courseType || 'Certificate Course'}
                     </span>
-                    <span className="font-bold text-teal-700 group-hover:translate-x-0.5 transition-transform">
+                    <button
+                      type="button"
+                      onClick={() => setActiveCourseId(c.id)}
+                      className="font-bold text-teal-700 group-hover:translate-x-0.5 transition-transform"
+                    >
                       {isCompleted ? 'Review →' : 'Open →'}
-                    </span>
+                    </button>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -891,6 +1080,42 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           <X className="w-5 h-5" />
         </button>
       </div>
+
+      {(activeCourse.details?.webexRoomUrl || activeCourse.details?.googleMeetUrl) && (
+        <div className="px-3 py-2 border-b border-slate-200 bg-white flex flex-wrap gap-1.5 shrink-0">
+          {activeCourse.details.webexRoomUrl && (
+            <a
+              href={buildSignedInWebexUrl(
+                activeCourse.details.webexRoomUrl,
+                user.email || '',
+                user.displayName || ''
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-w-[115px] min-h-[34px] px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition"
+            >
+              <Video className="w-3.5 h-3.5 shrink-0" />
+              <span>Join Webex</span>
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          )}
+          {activeCourse.details.googleMeetUrl && (
+            <a
+              href={buildSignedInGoogleMeetUrl(
+                activeCourse.details.googleMeetUrl,
+                user.email || ''
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-w-[115px] min-h-[34px] px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition"
+            >
+              <Video className="w-3.5 h-3.5 shrink-0" />
+              <span>Google Meet</span>
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          )}
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-3 space-y-3 pb-24 lg:pb-10">
         <button
@@ -1082,6 +1307,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {activeView.type === 'profile' && (
             <CourseProfileView
               course={activeCourse}
+              userEmail={user.email || ''}
+              userDisplayName={user.displayName || ''}
               onGoToModules={() => {
                 if (modules.length > 0 && (modules[0].chapters || []).length > 0) {
                   handleSelectStep({ type: 'chapter', modIndex: 0, chIndex: 0 });
@@ -1095,6 +1322,8 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
           {activeView.type === 'chapter' && (
             <ChapterContentView
               userId={user.uid}
+              userEmail={user.email || ''}
+              userDisplayName={user.displayName || ''}
               course={activeCourse}
               modIndex={activeView.modIndex}
               chIndex={activeView.chIndex}
@@ -1110,6 +1339,7 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
                 handleVideoFullyPlayed(activeView.modIndex, activeView.chIndex)
               }
               onMarkCompleteAndNext={handleMarkCompleteAndGoNext}
+              showToast={showToast}
             />
           )}
 
@@ -1203,12 +1433,20 @@ export const StudentWorkspace: React.FC<StudentWorkspaceProps> = ({
 // ---------------------------------------------------------------------------
 const CourseProfileView: React.FC<{
   course: CourseRecord;
+  userEmail: string;
+  userDisplayName: string;
   onGoToModules: () => void;
-}> = ({ course, onGoToModules }) => {
+}> = ({ course, userEmail, userDisplayName, onGoToModules }) => {
   const d = course.details;
   const startStr = d?.startDate ? formatDateDDMMYYYY(d.startDate) : '—';
   const endStr = d?.endDate ? formatDateDDMMYYYY(d.endDate) : '—';
   const syllabusInfo = parseGoogleDrivePdfUrl(d?.syllabusUrl || '');
+  const webexJoinUrl = d?.webexRoomUrl
+    ? buildSignedInWebexUrl(d.webexRoomUrl, userEmail, userDisplayName)
+    : '';
+  const meetJoinUrl = d?.googleMeetUrl
+    ? buildSignedInGoogleMeetUrl(d.googleMeetUrl, userEmail)
+    : '';
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5">
@@ -1220,6 +1458,46 @@ const CourseProfileView: React.FC<{
         <h1 className="text-lg sm:text-2xl font-extrabold leading-snug">{course.name}</h1>
         <p className="text-xs text-blue-200">Course Profile &amp; Academic Overview</p>
       </div>
+
+      {(webexJoinUrl || meetJoinUrl) && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B2545]">
+              <Video className="w-4 h-4 text-teal-700" />
+              <span>Live Classes &amp; Virtual Classrooms</span>
+            </div>
+            <span className="text-[11px] font-medium text-slate-500">
+              Opens outside signed in as <strong className="text-slate-700">{userEmail}</strong>
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {webexJoinUrl && (
+              <a
+                href={webexJoinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-extrabold shadow inline-flex items-center gap-2 transition"
+              >
+                <Video className="w-4 h-4 shrink-0" />
+                <span>Join Webex Live Class</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            )}
+            {meetJoinUrl && (
+              <a
+                href={meetJoinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow inline-flex items-center gap-2 transition"
+              >
+                <Video className="w-4 h-4 shrink-0" />
+                <span>Join Google Meet</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -1841,6 +2119,8 @@ const GuardedYouTubePlayer: React.FC<{
 
 const ChapterContentView: React.FC<{
   userId: string;
+  userEmail: string;
+  userDisplayName: string;
   course: CourseRecord;
   modIndex: number;
   chIndex: number;
@@ -1850,8 +2130,11 @@ const ChapterContentView: React.FC<{
   onDurationDetected: (videoId: string, durationSec: number) => void;
   onVideoFullyPlayed: () => void;
   onMarkCompleteAndNext: () => void;
+  showToast: (msg: string, type?: ToastType) => void;
 }> = ({
   userId,
+  userEmail,
+  userDisplayName,
   course,
   modIndex,
   chIndex,
@@ -1861,6 +2144,7 @@ const ChapterContentView: React.FC<{
   onDurationDetected,
   onVideoFullyPlayed,
   onMarkCompleteAndNext,
+  showToast,
 }) => {
   const mod = course.modules?.[modIndex];
   const ch = mod?.chapters?.[chIndex];
@@ -1881,11 +2165,29 @@ const ChapterContentView: React.FC<{
   const isVideoLocked = chType === 'YouTube' && !isVideoFullyPlayed && !unlockAllPreview;
   const isButtonDeactivated = isCompleted || isVideoLocked;
 
+  const signedInWebexUrl =
+    chType === 'Webex' && chContent
+      ? buildSignedInWebexUrl(chContent, userEmail, userDisplayName)
+      : '';
+  const signedInMeetUrl =
+    chType === 'GoogleMeet' && chContent
+      ? buildSignedInGoogleMeetUrl(chContent, userEmail)
+      : '';
+
+  const handleCopyMeetingLink = (urlToCopy: string) => {
+    if (!urlToCopy) return;
+    navigator.clipboard
+      ?.writeText(urlToCopy)
+      .then(() => showToast('Meeting link copied to clipboard.', 'success'))
+      .catch(() => showToast('Could not copy link automatically.', 'info'));
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5">
       <div className="space-y-1 border-b border-slate-100 pb-3">
         <div className="text-xs text-slate-500 font-medium">
-          Module {modIndex + 1} · Chapter {chIndex + 1} · {chType}
+          Module {modIndex + 1} · Chapter {chIndex + 1} ·{' '}
+          {chType === 'GoogleMeet' ? 'Google Meet' : chType}
         </div>
         <h1 className="text-lg sm:text-2xl font-extrabold text-[#0B2545]">
           {ch.name || `Chapter ${chIndex + 1}`}
@@ -1908,6 +2210,117 @@ const ChapterContentView: React.FC<{
           onDurationDetected={onDurationDetected}
           onVideoFullyPlayed={onVideoFullyPlayed}
         />
+      )}
+
+      {chType === 'Webex' && (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
+                <Video className="w-4 h-4 text-sky-700" />
+                <span>Cisco Webex Live Class</span>
+              </div>
+              {ch.meetingSchedule && (
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0B2545] tabular-nums">
+                  <Calendar className="w-3.5 h-3.5 text-sky-700" />
+                  <span>Scheduled: {formatScheduleLabel(ch.meetingSchedule)}</span>
+                </div>
+              )}
+              <div className="text-xs text-slate-600">
+                Opens in Webex outside this portal signed in as{' '}
+                <strong className="text-sky-950">{userEmail}</strong>
+                {userDisplayName ? ` (${userDisplayName})` : ''}.
+              </div>
+            </div>
+
+            {signedInWebexUrl && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCopyMeetingLink(signedInWebexUrl)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-sky-200 text-sky-900 text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Link</span>
+                </button>
+                <a
+                  href={signedInWebexUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-extrabold shadow inline-flex items-center gap-1.5"
+                >
+                  <span>Join Webex Meeting</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+          </div>
+
+          {signedInWebexUrl ? (
+            <div className="px-3 py-2 rounded-xl bg-white/80 border border-sky-200/80 text-[11px] font-medium text-slate-600 break-all">
+              {chContent}
+            </div>
+          ) : (
+            <div className="text-xs text-amber-800 font-semibold">
+              No Webex meeting URL has been attached to this chapter yet.
+            </div>
+          )}
+        </div>
+      )}
+
+      {chType === 'GoogleMeet' && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                <Video className="w-4 h-4 text-emerald-700" />
+                <span>Google Meet Live Class</span>
+              </div>
+              {ch.meetingSchedule && (
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0B2545] tabular-nums">
+                  <Calendar className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Scheduled: {formatScheduleLabel(ch.meetingSchedule)}</span>
+                </div>
+              )}
+              <div className="text-xs text-slate-600">
+                Opens externally in Google Meet pre-selected for your account{' '}
+                <strong className="text-emerald-950">{userEmail}</strong>.
+              </div>
+            </div>
+
+            {signedInMeetUrl && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCopyMeetingLink(signedInMeetUrl)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-900 text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Link</span>
+                </button>
+                <a
+                  href={signedInMeetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow inline-flex items-center gap-1.5"
+                >
+                  <span>Join Google Meet</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+          </div>
+
+          {signedInMeetUrl ? (
+            <div className="px-3 py-2 rounded-xl bg-white/80 border border-emerald-200/80 text-[11px] font-medium text-slate-600 break-all">
+              {chContent}
+            </div>
+          ) : (
+            <div className="text-xs text-amber-800 font-semibold">
+              No Google Meet link has been attached to this chapter yet.
+            </div>
+          )}
+        </div>
       )}
 
       {chType === 'PDF' && (

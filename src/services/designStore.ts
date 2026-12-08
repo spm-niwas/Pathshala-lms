@@ -25,7 +25,7 @@ export interface DesignPreviewStore {
   doubts: StudentDoubt[];
 }
 
-const STORAGE_KEY = 'pathshala_spm_niwas_design_store_v3';
+const STORAGE_KEY = 'pathshala_spm_niwas_design_store_v4';
 
 export function buildRichSampleStore(): DesignPreviewStore {
   return {
@@ -287,6 +287,8 @@ export function buildRichSampleStore(): DesignPreviewStore {
             'Participants will be able to prepare Gram Panchayat ODF Plus saturation plans and verify solid and liquid waste assets.',
           syllabusUrl: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
           syllabusFileName: 'SWM_ODF_Plus_Batch16_Syllabus.pdf',
+          webexRoomUrl: 'https://spmniwas.webex.com/meet/batch16-odf-plus',
+          googleMeetUrl: 'https://meet.google.com/spm-niws-b16',
         },
         finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
         modules: [
@@ -437,7 +439,7 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'SPM NIWAS, Kolkata',
                 teacherPhoto: '',
                 description:
-                  '<p>Practical synthesis exercise prior to taking the Proctored Final Certification Exam.</p>',
+                  '<p>Practical synthesis exercise prior to earning your Course Completion Certificate.</p>',
                 isCollapsed: true,
               },
             ],
@@ -594,6 +596,8 @@ export function buildRichSampleStore(): DesignPreviewStore {
             'Trainees will calibrate turbidity/fluoride/arsenic kits and upload verified WQMIS village water quality reports.',
           syllabusUrl: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf',
           syllabusFileName: 'JJM_Water_Quality_Batch17.pdf',
+          webexRoomUrl: 'https://spmniwas.webex.com/meet/batch17-water-quality',
+          googleMeetUrl: 'https://meet.google.com/jjm-wqms-b17',
         },
         finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
         modules: [
@@ -643,6 +647,22 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherPhoto: '',
                 description:
                   '<p>Logging sample chains of custody and generating sanitary survey alerts across blocks on the eJalShakti WQMIS portal.</p>',
+                isCollapsed: true,
+              },
+              {
+                number: 4,
+                name: 'Live Expert Briefing: District Lab Readiness (Webex)',
+                type: 'Webex',
+                estimatedMinutes: 45,
+                meetingSchedule: '2026-08-06T10:30',
+                content: 'https://spmniwas.webex.com/meet/batch17-lab-briefing',
+                teacherEmail: 'aksharma.niwas@gmail.com',
+                teacherName: 'Dr. A. K. Sharma',
+                teacherRank: 'Professor',
+                teacherOrg: 'SPM NIWAS, Kolkata',
+                teacherPhoto: '',
+                description:
+                  '<p>Interactive Cisco Webex live session covering BIS 10500 compliance audits and State Lab QA/QC review.</p>',
                 isCollapsed: true,
               },
             ],
@@ -759,6 +779,8 @@ export function buildRichSampleStore(): DesignPreviewStore {
             'District engineers will prepare DPR estimates for cluster FSTPs serving 3–5 adjacent Gram Panchayats.',
           syllabusUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
           syllabusFileName: 'FSSM_PeriUrban_Batch18.pdf',
+          webexRoomUrl: 'https://spmniwas.webex.com/meet/batch18-fssm-live',
+          googleMeetUrl: 'https://meet.google.com/fssm-gp-b18',
         },
         finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
         modules: [
@@ -861,6 +883,22 @@ export function buildRichSampleStore(): DesignPreviewStore {
                   '<p>Numerical sizing verification for rural-urban convergence FSTP proposals.</p>',
                 isCollapsed: true,
               },
+              {
+                number: 4,
+                name: 'Live Case Clinic: Cluster FSTP Commissioning (Google Meet)',
+                type: 'GoogleMeet',
+                estimatedMinutes: 60,
+                meetingSchedule: '2026-09-16T15:00',
+                content: 'https://meet.google.com/fssm-case-b18',
+                teacherEmail: 'meenakshi.iit@gmail.com',
+                teacherName: 'Prof. Meenakshi Sundaram',
+                teacherRank: 'Associate Professor',
+                teacherOrg: 'IIT Madras Environmental Engineering',
+                teacherPhoto: '',
+                description:
+                  '<p>Live Google Meet interactive workshop reviewing DPR layouts for multi-GP FSTP clusters.</p>',
+                isCollapsed: true,
+              },
             ],
           },
         ],
@@ -887,6 +925,7 @@ export function buildRichSampleStore(): DesignPreviewStore {
             'Engineers will integrate source-sustainability structures into Gram Panchayat Action Plans under JJM–MGNREGS convergence.',
           syllabusUrl: 'https://jaljeevanmission.gov.in',
           syllabusFileName: 'Source_Sustainability_Batch19.pdf',
+          googleMeetUrl: 'https://meet.google.com/jjm-spr-b19',
         },
         finalExamQuestions: DEFAULT_FINAL_EXAM_QUESTIONS,
         modules: [
@@ -973,7 +1012,7 @@ export function buildRichSampleStore(): DesignPreviewStore {
                 teacherOrg: 'CSIR-NEERI, Nagpur',
                 teacherPhoto: '',
                 description:
-                  '<p>Final chapter check before attempting the Proctored Certification Exam.</p>',
+                  '<p>Final chapter check before unlocking your Course Completion Certificate.</p>',
                 isCollapsed: true,
               },
             ],
